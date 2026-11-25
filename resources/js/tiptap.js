@@ -424,137 +424,133 @@ function unwrapInTr(tr, typeName) {
     return false
 }
 
-// Блок кода снимается обратно в строки-абзацы, какими он и собирался:
-// toggleCodeBlock склеил бы их в один абзац через переносы
-function unwrapCodeBlock(editor) {
-    return editor.chain().focus().command(({ tr, state }) => {
-        const { $from } = tr.selection
-        const node = $from.parent
-
-        if (node.type.name !== 'codeBlock') return false
-
-        const pos = $from.before()
-        const lines = node.textContent.split('\n')
-        const paragraphs = lines.map(line =>
-            state.schema.nodes.paragraph.create(null, line ? state.schema.text(line) : null))
-
-        // Позиция в тексте кода → та же позиция в получившихся абзацах:
-        // каждый \n превращается в границу абзацев, а она на одну позицию шире
-        const toDocPos = offset => {
-            let rest = offset
-            let docPos = pos + 1
-            for (const line of lines) {
-                if (rest <= line.length) return docPos + rest
-                rest -= line.length + 1
-                docPos += line.length + 2
+// Позиции переносов строк в текстовом блоке: <br> от Shift-Enter и старых сообщений
+// или буквальный \n — в блоке кода и в абзаце, оставшемся от него
+function lineBreaks(node, pos) {
+    const breaks = []
+    node.forEach((child, offset) => {
+        const at = pos + 1 + offset
+        if (child.type.name === 'hardBreak') {
+            breaks.push(at)
+        } else if (child.isText) {
+            for (let i = child.text.indexOf('\n'); i !== -1; i = child.text.indexOf('\n', i + 1)) {
+                breaks.push(at + i)
             }
-            return docPos
         }
-        const { from, to } = tr.selection
+    })
+    return breaks
+}
 
-        tr.replaceWith(pos, pos + node.nodeSize, paragraphs)
-        tr.setSelection(TextSelection.create(tr.doc, toDocPos(from - pos - 1), toDocPos(to - pos - 1)))
+// Режет текстовые блоки по переносам: перенос исчезает, строки становятся соседними
+// блоками того же типа. Края выделения остаются на тех же символах: на месте разреза
+// конец и курсор прижимаются к строке перед ним, начало — к строке после
+function cutLines(tr, breaks) {
+    if (!breaks.length) return
+
+    const { selection } = tr
+    const steps = tr.steps.length
+
+    // С конца, чтобы ранние позиции не съезжали. split() вставляет границу блоков
+    // перед переносом, поэтому сам перенос оказывается на две позиции дальше
+    ;[...breaks].sort((a, b) => b - a).forEach(at => tr.split(at).delete(at + 2, at + 3))
+
+    // «Выделить всё» не текстовое и переносится как есть
+    if (selection instanceof TextSelection) {
+        const mapping = tr.mapping.slice(steps)
+        tr.setSelection(TextSelection.create(
+            tr.doc,
+            mapping.map(selection.from, selection.empty ? -1 : 1),
+            mapping.map(selection.to, -1),
+        ))
+    }
+}
+
+// Блок кода снимается в абзацы по одному на строку, какими он и собирался.
+// toggleCodeBlock и clearNodes() склеили бы их в один абзац, где строки разделены \n:
+// выглядит как отдельные строки, а следующая блочная кнопка захватила бы его целиком
+function codeBlocksToParagraphs(tr, blocks) {
+    const steps = tr.steps.length
+    cutLines(tr, blocks.flatMap(({ node, pos }) => lineBreaks(node, pos)))
+
+    const mapping = tr.mapping.slice(steps)
+    blocks.forEach(({ node, pos }) => {
+        tr.setBlockType(mapping.map(pos), mapping.map(pos + node.nodeSize), tr.doc.type.schema.nodes.paragraph)
+    })
+}
+
+function unwrapCodeBlock(editor) {
+    return editor.chain().focus().command(({ tr }) => {
+        const { $from } = tr.selection
+        if ($from.parent.type.name !== 'codeBlock') return false
+
+        codeBlocksToParagraphs(tr, [{ node: $from.parent, pos: $from.before() }])
 
         return true
     }).run()
+}
+
+// Ластик снимает задетые выделением блоки кода целиком, а не только строки под выделением
+function clearFormat(editor) {
+    return editor.chain().focus().command(({ tr }) => {
+        const blocks = []
+        tr.doc.nodesBetween(tr.selection.from, tr.selection.to, (node, pos) => {
+            if (node.type.name === 'codeBlock') blocks.push({ node, pos })
+            return node.type.name !== 'codeBlock'
+        })
+        codeBlocksToParagraphs(tr, blocks)
+
+        return true
+    }).unsetAllMarks().clearNodes().run()
 }
 
 function unwrapBlock(editor, typeName) {
     return editor.chain().focus().command(({ tr }) => unwrapInTr(tr, typeName)).run()
 }
 
-// Абзац с переносами строк (Shift-Enter) — единый блок, поэтому список оборачивает
-// его целиком, куда бы ни попало выделение. Перед включением списка режем такие
-// абзацы по <br>: выделенные строки становятся отдельными абзацами (будущими
-// пунктами), невыделенные склеиваются обратно через <br>, чтобы текст не менялся.
+// Абзац с переносами строк — единый блок, поэтому список, код или цитата оборачивают
+// его целиком, куда бы ни попало выделение. Перед блочной кнопкой абзац режется по
+// переносам вокруг выделенных строк: они становятся отдельными абзацами, а соседние
+// невыделенные остаются склеенными, как были
 function splitHardBreaks(editor) {
+    if (editor.isActive('listItem')) return
+
     const { state } = editor
-    const { doc, selection, schema } = state
-    const { hardBreak, paragraph } = schema.nodes
-    if (!hardBreak || editor.isActive('listItem')) return
+    const { from, to, empty } = state.selection
 
-    const targets = []
-    doc.nodesBetween(selection.from, selection.to, (node, pos) => {
-        if (node.type === paragraph && node.content.content.some(child => child.type === hardBreak)) {
-            targets.push({ pos, node })
-        }
-    })
-    if (!targets.length) return
+    // Строка выделена, если выделен её текст. Край выделения, задевший только конец
+    // или начало строки, её не захватывает — как у trimBlockSelection для абзацев
+    const isSelected = (start, end) => empty
+        ? start <= from && from <= end
+        : end > from && start < to
 
-    let tr = state.tr
-    let delta = 0
-    let selFrom = null
-    let selTo = null
+    const cuts = []
+    state.doc.nodesBetween(from, to, (node, pos) => {
+        if (node.type.name !== 'paragraph') return true
 
-    targets.forEach(({ pos, node }) => {
-        // Абзацы идут по порядку, поэтому сдвиг от предыдущих замен копим в delta
-        const at = pos + delta
-        const nodes = []
-        let cursor = at
-        let buffer = []
-        let line = []
-        let start = pos + 1
-        let offset = start
+        const breaks = lineBreaks(node, pos)
+        const starts = [pos + 1, ...breaks.map(at => at + 1)]
+        const ends = [...breaks, pos + node.nodeSize - 1]
 
-        const add = (content, isSelected) => {
-            const created = paragraph.create(node.attrs, content)
-            nodes.push(created)
-            if (isSelected) {
-                selFrom ??= cursor + 1
-                selTo = cursor + created.nodeSize - 1
-            }
-            cursor += created.nodeSize
-        }
-
-        // Невыделенные строки копятся в buffer и уходят одним абзацем, склеенные через <br>
-        const flush = () => {
-            if (buffer.length) {
-                add(buffer)
-                buffer = []
-            }
-        }
-
-        const emit = () => {
-            if (offset >= selection.from && start <= selection.to) {
-                flush()
-                add(line, true)
-            } else {
-                if (buffer.length) buffer.push(hardBreak.create())
-                buffer.push(...line)
-            }
-            line = []
-        }
-
-        node.content.forEach(child => {
-            if (child.type === hardBreak) {
-                emit()
-                offset += child.nodeSize
-                start = offset
-            } else {
-                line.push(child)
-                offset += child.nodeSize
-            }
+        // Перенос режется, если выделена строка перед ним или после него
+        breaks.forEach((at, i) => {
+            if (isSelected(starts[i], ends[i]) || isSelected(starts[i + 1], ends[i + 1])) cuts.push(at)
         })
-        emit()
-        flush()
 
-        tr = tr.replaceWith(at, at + node.nodeSize, nodes)
-        delta = cursor - (pos + node.nodeSize)
+        return false
     })
+    if (!cuts.length) return
 
-    // Внутри разрезанных абзацев берём границы новых, а концы выделения, попавшие
-    // в соседние нетронутые абзацы, переносим через mapping — иначе список достанется
-    // только новым абзацам, а захваченные соседи останутся вне его
-    if (selFrom !== null) {
-        const inTargets = at => targets.some(({ pos, node }) => at > pos && at < pos + node.nodeSize)
-        tr = tr.setSelection(TextSelection.create(
-            tr.doc,
-            inTargets(selection.from) ? selFrom : tr.mapping.map(selection.from),
-            inTargets(selection.to) ? selTo : tr.mapping.map(selection.to),
-        ))
-    }
-
+    const { tr } = state
+    cutLines(tr, cuts)
     editor.view.dispatch(tr)
+}
+
+// Блочные кнопки (списки, код, цитата, спойлер, скрытый текст) оборачивают целые
+// абзацы, которых касается выделение. Сначала выделенные строки вырезаются из абзацев
+// с переносами, потом края выделения сдвигаются с соседних абзацев, задетых краем
+function prepareBlockSelection(editor) {
+    splitHardBreaks(editor)
+    trimBlockSelection(editor)
 }
 
 // При вставке оставляем только наши классы: по ним опознаются упоминания,
@@ -1036,8 +1032,8 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
     sep()
 
     const listItems = [
-        { icon: 'fa-list-ul', title: __('editor.bullet_list'),  action: () => { splitHardBreaks(editor); editor.chain().focus().toggleBulletList().run()  } },
-        { icon: 'fa-list-ol', title: __('editor.ordered_list'), action: () => { splitHardBreaks(editor); editor.chain().focus().toggleOrderedList().run() } },
+        { icon: 'fa-list-ul', title: __('editor.bullet_list'),  action: () => { prepareBlockSelection(editor); editor.chain().focus().toggleBulletList().run()  } },
+        { icon: 'fa-list-ol', title: __('editor.ordered_list'), action: () => { prepareBlockSelection(editor); editor.chain().focus().toggleOrderedList().run() } },
     ].map(({ icon, title, action }) => menuItem(icon, title, action))
     const listDd = makeDropdown('fa-list-ul', __('editor.lists'), listItems)
     dropdown(listDd)
@@ -1142,7 +1138,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
             const value = ask ? await ask() : ''
             if (value === null) return
 
-            trimBlockSelection(editor)
+            prepareBlockSelection(editor)
             wrap(value)
         }, () => editor.isActive(type))
     }
@@ -1163,7 +1159,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
                 // Как цитата и спойлер — целыми строками, которых касается выделение,
                 // без выделения — строкой с курсором.
                 // Не setCodeBlock: он сделал бы из каждой строки отдельный блок кода
-                trimBlockSelection(editor)
+                prepareBlockSelection(editor)
                 const { $from, $to } = editor.state.selection
                 const range = $from.blockRange($to)
                 if (!range) return
@@ -1187,8 +1183,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
     dropdown(makeStickerPicker(editor))
     sep()
 
-    btn('fa-eraser', __('editor.clear_format'),
-        () => editor.chain().focus().unsetAllMarks().clearNodes().run())
+    btn('fa-eraser', __('editor.clear_format'), () => clearFormat(editor))
 
     function updateActive() {
         activeButtons.forEach(({ el, getActive }) => el.classList.toggle('is-active', getActive()))
