@@ -13,7 +13,7 @@ use App\Support\Registry;
 use App\Support\Restatement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class UserController extends AdminController
@@ -89,7 +89,6 @@ class UserController extends AdminController
         $negrating = $request->integer('negrating');
 
         $user->update([
-            'password'  => $password ? Hash::make($password) : $user->password,
             'level'     => $request->validated('level'),
             'email'     => $request->validated('email') ?: null,
             'name'      => $request->string('name')->substr(0, 20)->value(),
@@ -108,6 +107,15 @@ class UserController extends AdminController
             'gender'    => $request->validated('gender'),
             'info'      => $request->validated('info'),
         ]);
+
+        if ($password) {
+            $user->setPassword($password);
+
+            // Свой пароль: без повторного входа AuthenticateSession закрыл бы и эту сессию
+            if ($user->id === auth()->id()) {
+                Auth::login($user, $request->cookies->has(Auth::guard()->getRecallerName()));
+            }
+        }
 
         foreach (Registry::$onProfileSave as $handler) {
             $handler($user, $request);

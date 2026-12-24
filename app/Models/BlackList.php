@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * Class BlackList
@@ -49,11 +50,17 @@ class BlackList extends Model
     }
 
     /**
-     * Проверяет наличие значения в чёрном списке
+     * Проверяет наличие значения в чёрном списке, домен — вместе с родительскими
      */
     public static function isBlacklisted(string $type, string $value): bool
     {
-        return self::query()->where('type', $type)->where('value', $value)->exists();
+        $values = [$value];
+
+        while ($type === 'domain' && substr_count($value, '.') > 1) {
+            $values[] = $value = Str::after($value, '.');
+        }
+
+        return self::query()->where('type', $type)->whereIn('value', $values)->exists();
     }
 
     /**

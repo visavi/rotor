@@ -238,6 +238,12 @@
         </div>
     @endif
 
+    @if (config('app.debug') && app()->isProduction())
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i> {{ __('admin.debug_enabled') }}
+        </div>
+    @endif
+
     @if (isForeignAppUrl())
         <div class="alert alert-danger">
             <i class="fas fa-exclamation-triangle"></i> {{ __('admin.foreign_app_url', ['url' => config('app.url')]) }}

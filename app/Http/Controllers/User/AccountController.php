@@ -16,6 +16,7 @@ use App\Services\UserService;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class AccountController extends Controller
@@ -98,7 +99,8 @@ class AccountController extends Controller
     {
         $userService->changePassword($user, $request->validated('new_password'));
 
-        $request->session()->regenerate();
+        // Повторный вход обновляет cookie «запомнить меня»: в ней отпечаток прежнего пароля
+        Auth::login($user, $request->cookies->has(Auth::guard()->getRecallerName()));
 
         return redirect()->route('home')->with('success', __('users.password_success_changed'));
     }

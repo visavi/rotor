@@ -2383,6 +2383,10 @@
                                                 "text_max": {
                                                     "type": "integer",
                                                     "description": "Максимальная длина текста сообщения"
+                                                },
+                                                "captcha_point": {
+                                                    "type": "integer",
+                                                    "description": "Баллы, до которых личное сообщение требует капчу"
                                                 }
                                             }
                                         },
@@ -2702,7 +2706,7 @@
                     "Аккаунт"
                 ],
                 "summary": "Смена пароля",
-                "description": "Токен остаётся прежним — приложение не разлогинивается",
+                "description": "Прежний токен перестаёт действовать, новый приходит в ответе: сохраните его. Сессии на других устройствах закрываются",
                 "operationId": "changePassword",
                 "requestBody": {
                     "required": true,
@@ -2745,6 +2749,10 @@
                                     "properties": {
                                         "message": {
                                             "type": "string"
+                                        },
+                                        "token": {
+                                            "type": "string",
+                                            "description": "Новый API-ключ"
                                         }
                                     }
                                 }
@@ -3470,6 +3478,14 @@
                                             "format": "binary"
                                         },
                                         "description": "Прикреплённые файлы (необязательно). Загруженные заранее через POST /files к сообщению не привязываются"
+                                    },
+                                    "captcha_key": {
+                                        "type": "string",
+                                        "description": "Ключ задания из /captcha"
+                                    },
+                                    "protect": {
+                                        "type": "string",
+                                        "description": "Разгадка капчи или токен reCAPTCHA"
                                     }
                                 }
                             }
@@ -3499,9 +3515,10 @@
                         "description": "Пользователь не найден"
                     },
                     "422": {
-                        "description": "Ошибка валидации (флуд, игнор-лист, нельзя себе)"
+                        "description": "Ошибка валидации (флуд, капча, нельзя себе)"
                     }
-                }
+                },
+                "description": "Пока баллов меньше message.captcha_point из /config, нужна капча: задание из /captcha и ответ в полях captcha_key и protect"
             },
             "delete": {
                 "tags": [

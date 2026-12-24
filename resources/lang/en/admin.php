@@ -190,6 +190,7 @@ return [
     'not_exists_boss' => '
         Attention! Boss profile missing<br>
         No user with boss privileges found in the database',
+    'debug_enabled'   => 'Debug mode is on (APP_DEBUG=true): visitors can see error details, file paths and database queries. Set APP_DEBUG=false in the .env file and run php artisan config:clear',
     'foreign_app_url' => 'The site address in APP_URL (:url) does not match the current one. Links in emails (password recovery, email confirmation) lead to it. Fix APP_URL in the .env file and run php artisan config:clear',
     'default_app_key' => '
         Attention! The site is using the default encryption key (APP_KEY in the .env file)<br>

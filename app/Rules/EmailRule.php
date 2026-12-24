@@ -22,7 +22,8 @@ class EmailRule implements ValidationRule
 
         $checkFilter = filter_var($value, FILTER_VALIDATE_EMAIL) !== false;
 
-        if (! $checkEmail || ! $checkFilter) {
+        // Кавычки и IP вместо домена стандарт допускает, но пишут их только для обхода чёрного списка
+        if (! $checkEmail || ! $checkFilter || strpbrk((string) $value, '"[') !== false) {
             $fail(__('validator.email'));
         }
     }

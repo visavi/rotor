@@ -133,7 +133,8 @@ class UpgradeController extends AdminController
     {
         $tag = $request->string('tag')->value();
 
-        if (! $tag) {
+        // Из тега строится путь к каталогу, который копируется поверх сайта и удаляется
+        if (! preg_match('/^v?\d+(\.\d+)*(-[A-Za-z0-9.]+)?$/D', $tag)) {
             return response()->json(['error' => __('admin.upgrade.invalid_params')], 422);
         }
 

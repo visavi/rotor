@@ -33,7 +33,7 @@ readonly class NotBlacklistedRule implements ValidationRule
         $value = strtolower((string) $value);
 
         if ($this->type === 'domain') {
-            $value = Str::after($value, '@');
+            $value = Str::afterLast($value, '@');
         }
 
         if (BlackList::isBlacklisted($this->type, $value)) {

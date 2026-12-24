@@ -121,7 +121,11 @@ class CommentService
     {
         $parentComment = $parentId ? Comment::query()->find($parentId) : null;
 
-        if (! $parentComment || $parentComment->relate_id !== $model->getKey()) {
+        // Номера записей разных типов совпадают, поэтому сверяется и тип
+        if (! $parentComment
+            || $parentComment->relate_id !== $model->getKey()
+            || $parentComment->relate_type !== $model->getMorphClass()
+        ) {
             return [null, 0, null];
         }
 

@@ -136,6 +136,10 @@ class FileService
             return ['success' => false, 'status' => 403, 'message' => __('ajax.record_not_author')];
         }
 
+        if ($denied = $this->recordDenied($type, $id)) {
+            return ['success' => false, 'status' => 403, 'message' => $denied];
+        }
+
         $uploadedFiles = File::query()
             ->where('relate_type', $type)
             ->where('relate_id', $id)
@@ -327,6 +331,10 @@ class FileService
             return ['success' => false, 'status' => 403, 'message' => __('ajax.record_not_author')];
         }
 
+        if ($denied = $this->recordDenied($type, (int) $file->relate_id)) {
+            return ['success' => false, 'status' => 403, 'message' => $denied];
+        }
+
         $file->delete();
 
         return ['success' => true, 'path' => $file->path];
@@ -362,6 +370,10 @@ class FileService
             return ['success' => false, 'status' => 403, 'message' => __('ajax.record_not_author')];
         }
 
+        if ($denied = $this->recordDenied($type, (int) $files->first()?->relate_id)) {
+            return ['success' => false, 'status' => 403, 'message' => $denied];
+        }
+
         // Id — целые, проверенные запросом выше, поэтому подставляются в SQL напрямую.
         // Не upsert: в строгом MySQL он требует все NOT NULL поля
         $cases = '';
@@ -373,6 +385,33 @@ class FileService
         File::query()->whereKey($ids)->update(['sort' => DB::raw('CASE id' . $cases . ' END')]); // @phpstan-ignore argument.type (в SQL только целые, собранные выше)
 
         return ['success' => true];
+    }
+
+    /**
+     * Почему вложения записи менять нельзя, null — можно
+     *
+     * Правила те же, что у правки самой записи: иначе автор менял бы файл уже
+     * проверенной загрузки, в закрытой теме или когда время на правку вышло
+     */
+    private function recordDenied(string $type, int $id): ?string
+    {
+        /** @var class-string<Model>|null $class */
+        $class = Relation::getMorphedModel($type);
+
+        if (! $id || ! $class || isAdmin()) {
+            return null;
+        }
+
+        $policy = Gate::getPolicyFor($class);
+        $record = $policy && method_exists($policy, 'update') ? $class::query()->find($id) : null;
+
+        if (! $record) {
+            return null;
+        }
+
+        $access = Gate::inspect('update', $record);
+
+        return $access->denied() ? ($access->message() ?: (string) __('ajax.record_not_author')) : null;
     }
 
     /**

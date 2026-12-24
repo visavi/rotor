@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\Spam;
 use App\Models\Sticker;
 use App\Models\User;
+use App\Services\CaptchaService;
 use App\Services\CloudFlareService;
 use App\Services\HtmlRenderer;
 use App\Services\MailService;
@@ -32,7 +33,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use ReCaptcha\ReCaptcha;
 
-const ROTOR_VERSION = '14.10.0';
+const ROTOR_VERSION = '14.10.1';
 
 /**
  * @deprecated Мост совместимости для модулей, не обновлённых на datetime. Будет удалён в 15.0
@@ -658,7 +659,7 @@ function captchaVerify(): bool
         $recaptcha = new ReCaptcha(setting('recaptcha_private'));
 
         $response = $recaptcha->setExpectedHostname($request->getHost())
-            ->verify($request->input('g-recaptcha-response'), getIp());
+            ->verify(CaptchaService::recaptchaToken($request), getIp());
 
         return $response->isSuccess();
     }

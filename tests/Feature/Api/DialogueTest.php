@@ -6,8 +6,10 @@ use App\Models\Dialogue;
 use App\Models\File;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\CaptchaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -24,9 +26,28 @@ class DialogueTest extends TestCase
         parent::setUp();
 
         $this->overrideSetting('app_installed', 1);
+        $this->overrideSetting('privatprotect', 0);
 
         $this->user = User::factory()->create(['apikey' => Str::random(32)]);
         $this->author = User::factory()->create();
+    }
+
+    public function testNewcomerNeedsCaptcha(): void
+    {
+        $this->overrideSetting('privatprotect', 50);
+        $this->overrideSetting('captcha_type', 'graphical');
+        $recipient = User::factory()->create();
+        $sender = User::factory()->create(['point' => 10, 'apikey' => Str::random(32)]);
+        $headers = ['Authorization' => 'Bearer ' . $sender->apikey];
+
+        $this->postJson('/api/talk/' . $recipient->login, ['text' => 'Привет, это сообщение'], $headers)
+            ->assertStatus(422)->assertJsonValidationErrors('protect');
+        $this->assertDatabaseCount('messages', 0);
+
+        $key = $this->getJson('/api/captcha')->json('key');
+        $this->postJson('/api/talk/' . $recipient->login, [
+            'text' => 'Привет, это сообщение', 'captcha_key' => $key, 'protect' => Cache::get(CaptchaService::CACHE_PREFIX . $key),
+        ], $headers)->assertCreated();
     }
 
     public function testDeleteRequiresToken(): void

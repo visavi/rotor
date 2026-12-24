@@ -11,6 +11,7 @@ use App\Support\Registry;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 
 class RatingService
 {
@@ -51,6 +52,21 @@ class RatingService
             return ['success' => false, 'status' => 403, 'message' => __('main.vote_own')];
         }
 
+        // Голоса одного пользователя — по очереди: одновременные запросы засчитывались оба
+        return DB::transaction(function () use ($post, $user, $vote): array {
+            User::query()->whereKey($user->id)->lockForUpdate()->first(['id']);
+
+            return $this->saveVote($post, $user, $vote);
+        });
+    }
+
+    /**
+     * Записывает голос или снимает прежний, отданный в другую сторону
+     *
+     * @return array{success: false, status: int, message: string}|array{success: true, cancel: bool, post: Model, vote: string|null}
+     */
+    private function saveVote(Model $post, User $user, string $vote): array
+    {
         $poll = $this->pollRelation($post, $user)->firstOrNew();
         $isCancel = false;
 

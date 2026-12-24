@@ -32,6 +32,21 @@ class UserControllerTest extends TestCase
         ], $attributes));
     }
 
+    public function testOwnPasswordChangeKeepsSession(): void
+    {
+        $boss = User::factory()->create(['level' => User::BOSS]);
+        auth()->login($boss);
+        $this->get('/users')->assertOk();
+
+        $this->post('/admin/users/edit?user=' . $boss->login, [
+            'level' => User::BOSS, 'email' => $boss->email, 'password' => 'newsecret123',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('newsecret123', User::query()->findOrFail($boss->id)->password));
+
+        $this->app['auth']->forgetGuards();
+        $this->get('/admin')->assertOk();
+    }
+
     public function testIndexShowsUsers(): void
     {
         $user = $this->makeUser();

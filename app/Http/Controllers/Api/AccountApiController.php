@@ -79,8 +79,11 @@ class AccountApiController extends Controller
     {
         $userService->changePassword($user, $request->validated('new_password'));
 
-        // Токен остаётся прежним: смена пароля не должна выкидывать приложение
-        return response()->json(['message' => __('users.password_success_changed')]);
+        // Прежний токен больше не действует, новый приложение берёт из ответа
+        return response()->json([
+            'message' => __('users.password_success_changed'),
+            'token'   => $user->apikey,
+        ]);
     }
 
     /**

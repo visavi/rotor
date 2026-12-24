@@ -174,11 +174,11 @@ class UserService
     }
 
     /**
-     * Смена пароля с уведомлением на почту
+     * Смена пароля с уведомлением на почту, API-токен меняется вместе с ним
      */
     public function changePassword(User $user, string $password): void
     {
-        $user->update(['password' => Hash::make($password)]);
+        $user->setPassword($password);
 
         if ($user->email) {
             $this->mail->queue('mailer.change_password', [

@@ -99,15 +99,17 @@ class AccountTest extends TestCase
 
     public function testPasswordIsChanged(): void
     {
-        $this->postJson('/api/user/password', [
+        $response = $this->postJson('/api/user/password', [
             'old_password'     => 'secret123',
             'new_password'     => 'newsecret1',
             'confirm_password' => 'newsecret1',
-        ], $this->headers())->assertOk();
+        ], $this->headers());
 
-        $this->assertTrue(Hash::check('newsecret1', $this->user->fresh()->password));
-        // Токен переживает смену пароля, иначе приложение вылетало бы из аккаунта
-        $this->assertSame($this->user->apikey, $this->user->fresh()->apikey);
+        $user = $this->user->fresh();
+        $this->assertTrue(Hash::check('newsecret1', $user->password));
+        // Прежний токен мог знать тот, от кого меняют пароль: приложение берёт новый из ответа
+        $this->assertNotSame($this->user->apikey, $user->apikey);
+        $response->assertOk()->assertJsonPath('token', $user->apikey);
     }
 
     public function testWrongOldPasswordIsRejected(): void

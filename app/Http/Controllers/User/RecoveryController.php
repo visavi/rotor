@@ -12,7 +12,6 @@ use App\Services\MailService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -76,7 +75,7 @@ class RecoveryController extends Controller
         }
 
         $password = Str::random();
-        $user->update(['password' => Hash::make($password)]);
+        $user->setPassword($password);
 
         // Восстановление пароля на email
         $subject = 'Новый пароль на ' . setting('title');

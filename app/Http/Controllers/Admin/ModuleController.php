@@ -482,9 +482,18 @@ class ModuleController extends AdminController
 
         $moduleName = array_key_first($topDirs);
 
-        if (! preg_match('/^[A-Z][A-Za-z0-9]+$/', $moduleName)) {
+        if (! preg_match('/^[A-Z][A-Za-z0-9]+$/D', $moduleName)) {
             $zip->close();
             throw new \RuntimeException(__('admin.modules.zip_invalid_name'));
+        }
+
+        // Запись «/Forum/hooks.php» каталогом верхнего уровня не считается,
+        // а распаковалась бы в соседний модуль
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            if (! str_starts_with((string) $zip->getNameIndex($i), $moduleName . '/')) {
+                $zip->close();
+                throw new \RuntimeException(__('admin.modules.zip_invalid_path'));
+            }
         }
 
         $targetPath = base_path('modules/' . $moduleName);

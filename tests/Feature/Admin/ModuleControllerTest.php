@@ -138,6 +138,23 @@ class ModuleControllerTest extends TestCase
         ModuleRegistry::factory()->create(['url' => 'https://registry.example.com/modules.json', 'active' => true]);
     }
 
+    public function testArchiveCannotWriteToNeighbourModule(): void
+    {
+        $path = $this->makeZip('2.0.0');
+        $zip = new ZipArchive();
+        $zip->open($path);
+        $zip->addFromString('/NeighbourVictim/hooks.php', '<?php');
+        $zip->close();
+        $this->fakeDownload($path);
+
+        $this->actingAs(User::factory()->create(['level' => User::BOSS]))
+            ->post(route('admin.modules.download'), ['url' => 'https://files.example.com/module.zip'])
+            ->assertSessionHas('danger', __('admin.modules.zip_invalid_path'));
+
+        $this->assertDirectoryDoesNotExist(base_path('modules/NeighbourVictim'));
+        @unlink($path);
+    }
+
     public function testDownloadAcceptsOnlyHttps(): void
     {
         $zip = $this->makeZip('2.0.0');

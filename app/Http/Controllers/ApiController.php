@@ -17,6 +17,7 @@ use App\Models\Flood;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\ApiSpecService;
+use App\Services\CaptchaService;
 use App\Services\CommentService;
 use App\Services\ComplaintService;
 use App\Services\FeedService;
@@ -250,7 +251,7 @@ class ApiController extends Controller
     /**
      * Отправляет приватное сообщение
      */
-    public function createTalk(string $login, Request $request, Flood $flood, FileService $files, #[CurrentUser] User $user): JsonResponse
+    public function createTalk(string $login, Request $request, Flood $flood, FileService $files, CaptchaService $captcha, #[CurrentUser] User $user): JsonResponse
     {
         $recipient = getUserByLogin($login);
 
@@ -272,6 +273,11 @@ class ApiController extends Controller
         // Без получателя проверка text не проходит
         if (! $recipient) {
             abort(404, __('validator.user'));
+        }
+
+        // Как на сайте: капча, пока у отправителя мало актива. Последней — задание одноразовое
+        if ($user->point < (int) setting('privatprotect') && ! $captcha->verify($request)) {
+            throw ValidationException::withMessages(['protect' => __('validator.captcha')]);
         }
 
         $message = $recipient->sendMessage($user, $validated['text']);
@@ -441,6 +447,8 @@ class ApiController extends Controller
             'message' => [
                 'text_min' => setting('comment_text_min'),
                 'text_max' => setting('comment_text_max'),
+                // Пока баллов меньше, личное сообщение требует капчу
+                'captcha_point' => (int) setting('privatprotect'),
             ],
             // Формы регистрации и аккаунта: длины полей зашиты в ядре, цены — в настройках
             'account' => [

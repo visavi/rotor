@@ -19,6 +19,7 @@ use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File as FileSystem;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -748,6 +750,20 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     }
 
     /**
+     * Меняет пароль и API-токен, если он был
+     *
+     * Со старым токеном тот, кто узнал пароль, остался бы в аккаунте. Сессии
+     * на других устройствах закрывает AuthenticateSession
+     */
+    public function setPassword(string $password): void
+    {
+        $this->update([
+            'password' => Hash::make($password),
+            'apikey'   => $this->apikey ? Str::random(32) : null,
+        ]);
+    }
+
+    /**
      * Начисляет ежедневный бонус
      *
      * Возвращает текст уведомления, если бонус начислен, иначе null.
@@ -759,8 +775,23 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             return null;
         }
 
-        $this->increment('money', setting('bonusmoney'));
-        $this->update(['timebonus' => now()]);
+        $bonus = (int) setting('bonusmoney');
+        $now = now();
+
+        // Срок проверяется ещё раз самим запросом: открытые разом страницы получали бонус каждая
+        $granted = static::query()
+            ->whereKey($this->id)
+            ->where(static fn (Builder $query) => $query
+                ->whereNull('timebonus')
+                ->orWhere('timebonus', '<', $now->subHours(23)))
+            ->increment('money', $bonus, ['timebonus' => $now]);
+
+        if (! $granted) {
+            return null;
+        }
+
+        $this->forceFill(['money' => $this->money + $bonus, 'timebonus' => $now])
+            ->syncOriginalAttributes(['money', 'timebonus']);
 
         return __('main.daily_bonus', ['money' => plural(setting('bonusmoney'), setting('moneyname'))]);
     }

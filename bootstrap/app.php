@@ -28,6 +28,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -58,6 +59,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->group('web', [
             CheckInstallSite::class,
+            // После смены пароля остальные устройства выходят из аккаунта
+            AuthenticateSession::class,
             CheckThrottle::class,
             CheckAccessSite::class,
             CheckUserState::class,
@@ -67,7 +70,6 @@ return Application::configure(basePath: dirname(__DIR__))
             ShareErrorsFromSession::class,
             PreventRequestForgery::class,
             SubstituteBindings::class,
-            // \Illuminate\Session\Middleware\AuthenticateSession::class,
         ]);
 
         $middleware->alias([

@@ -102,4 +102,14 @@ class CaptchaService
 
         return $phrase !== null && strtolower($code) === strtolower((string) $phrase);
     }
+
+    /**
+     * Токен reCAPTCHA v2: форма сайта шлёт его в поле виджета, приложение — в protect, как описано в API
+     */
+    public static function recaptchaToken(Request $request): string
+    {
+        $token = $request->input('g-recaptcha-response') ?? $request->input('protect');
+
+        return is_string($token) ? $token : '';
+    }
 }

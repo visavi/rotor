@@ -2,21 +2,29 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlackList;
 use App\Models\Comment;
 use App\Models\File;
 use App\Models\Flood;
 use App\Models\User;
+use App\Rules\EmailRule;
 use App\Rules\ImagePixelsRule;
+use App\Rules\NotBlacklistedRule;
 use App\Rules\TextLengthRule;
+use App\Services\CaptchaService;
+use App\Services\CommentService;
 use App\Services\HtmlRenderer;
 use App\Services\UserService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -29,6 +37,105 @@ class HardeningTest extends TestCase
         parent::setUp();
 
         $this->overrideSetting('app_installed', 1);
+    }
+
+    public function testRecaptchaTokenIsTakenFromSiteAndApiFields(): void
+    {
+        $token = static fn (array $input): string => CaptchaService::recaptchaToken(Request::create('/', 'POST', $input));
+
+        $this->assertSame('site', $token(['g-recaptcha-response' => 'site', 'protect' => 'api']));
+        $this->assertSame('api', $token(['protect' => 'api']));
+        $this->assertSame('', $token(['protect' => ['api']]));
+    }
+
+    public function testPasswordChangeClosesOtherSessions(): void
+    {
+        $token = Str::random(32);
+        $user = User::factory()->create(['password' => Hash::make('secret123'), 'apikey' => $token]);
+
+        // Другое устройство: сессия помнит отпечаток прежнего пароля
+        auth()->login($user);
+        $this->get('/users')->assertOk();
+        $other = session()->all();
+
+        $this->post('/accounts/editpassword', ['old_password' => 'secret123', 'new_password' => 'newsecret1', 'confirm_password' => 'newsecret1'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('home'));
+        $this->assertNotSame($token, User::query()->findOrFail($user->id)->apikey);
+
+        // Сам пользователь остаётся на сайте
+        $this->get('/users')->assertOk();
+        $this->assertAuthenticated();
+
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->assertNotEmpty(preg_grep('/^login_web_/', array_keys($other)));
+        $this->withSession($other)->get('/users')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function testDailyBonusIsNotGrantedToStaleModel(): void
+    {
+        $this->overrideSetting('bonusmoney', 100);
+        $user = User::factory()->create(['money' => 0, 'timebonus' => null]);
+        $parallel = User::query()->findOrFail($user->id);
+
+        $this->assertNotNull($user->gettingBonus());
+        $this->assertSame(100, $user->money);
+        $this->assertNull($parallel->gettingBonus());
+        $this->assertSame(100, (int) $user->fresh()->money);
+    }
+
+    public function testReplyToCommentOfOtherTypeIsIgnored(): void
+    {
+        Relation::morphMap([Comment::$morphName => Comment::class]);
+        $record = Comment::factory()->create(['user_id' => User::factory()]);
+        $parent = Comment::factory()->create(['relate_type' => 'other', 'relate_id' => $record->id, 'user_id' => User::factory()]);
+        $resolve = new \ReflectionMethod(CommentService::class, 'resolveParent');
+
+        $this->assertSame([null, 0, null], $resolve->invoke(app(CommentService::class), $record, $parent->id));
+
+        $parent->update(['relate_type' => Comment::$morphName]);
+        $this->assertSame($parent->id, $resolve->invoke(app(CommentService::class), $record, $parent->id)[2]?->id);
+    }
+
+    public function testBlacklistedDomainIsNotBypassed(): void
+    {
+        BlackList::query()->create(['type' => 'domain', 'value' => 'spam.com', 'user_id' => 1]);
+        $passes = static fn (string $email): bool => Validator::make(
+            ['email' => $email],
+            ['email' => [new EmailRule(), new NotBlacklistedRule('domain')]],
+        )->passes();
+
+        $this->assertTrue($passes('user@notspam.com'));
+        $this->assertTrue($passes('user@mail.example.com'));
+
+        foreach (['user@spam.com', 'user@a.b.spam.com', '"a@b"@spam.com', '"a@b"@example.com', 'user@[127.0.0.1]'] as $email) {
+            $this->assertFalse($passes($email), $email);
+        }
+    }
+
+    public function testUpgradeTagIsNotPath(): void
+    {
+        $this->actingAs(User::factory()->create(['level' => User::BOSS]));
+
+        foreach (['', 'v14.0.1/../../../../public/uploads', '../x'] as $tag) {
+            $this->postJson('/admin/upgrade/apply', ['tag' => $tag])->assertStatus(422);
+        }
+
+        $this->assertFalse($this->app->isDownForMaintenance());
+    }
+
+    public function testDebugModeIsReportedToAdmin(): void
+    {
+        $this->actingAs(User::factory()->create(['level' => User::BOSS]));
+
+        config(['app.debug' => true]);
+        $this->app['env'] = 'production';
+        $this->get('/admin')->assertOk()->assertSee(__('admin.debug_enabled'));
+
+        config(['app.debug' => false]);
+        $this->get('/admin')->assertOk()->assertDontSee(__('admin.debug_enabled'));
     }
 
     public function testMailLinkUsesRequestHostOnlyWithoutAppUrl(): void
