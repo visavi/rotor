@@ -3,8 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\LoginGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -24,6 +26,45 @@ class LoginTest extends TestCase
             'login' => 'testuser',
             'email' => 'testuser@example.com',
         ]);
+    }
+
+    public function testFailuresDoNotRevealWhetherEmailIsRegistered(): void
+    {
+        $guard = app(LoginGuard::class);
+        $needsCaptcha = static function (string $name, ?User $user) use ($guard): bool {
+            for ($i = 0; $i < LoginGuard::FREE_ATTEMPTS; $i++) {
+                $guard->fail("Víctim{$name}@example.com", $user);
+            }
+
+            return $guard->needsCaptcha("victim{$name}@example.com", $user);
+        };
+
+        $this->assertTrue($needsCaptcha('one', User::factory()->create(['email' => 'victimone@example.com'])));
+        $this->assertTrue($needsCaptcha('two', null));
+        $this->assertFalse($guard->needsCaptcha('other@example.com', null));
+    }
+
+    public function testAccountNeedsCaptchaAfterFailuresFromOtherAddresses(): void
+    {
+        $this->overrideSetting('captcha_type', 'graphical');
+        $user = User::factory()->create(['password' => Hash::make('secret123')]);
+
+        for ($i = 0; $i < LoginGuard::FREE_ATTEMPTS; $i++) {
+            app(LoginGuard::class)->fail($user->login, $user);
+        }
+
+        $this->get('/login')->assertDontSee('name="protect"', false);
+
+        // Пароль верный, но без капчи не пускает: форма с картинкой появляется следом
+        $this->followingRedirects()
+            ->from('/login')
+            ->post('/login', ['login' => $user->login, 'password' => 'secret123'])
+            ->assertSee('name="protect"', false);
+        $this->assertGuest();
+
+        $this->withSession(['protect' => 'abc12'])
+            ->post('/login', ['login' => $user->login, 'password' => 'secret123', 'protect' => 'abc12']);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function testLoginByLogin(): void

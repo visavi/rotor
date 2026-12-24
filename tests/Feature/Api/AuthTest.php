@@ -10,7 +10,9 @@ use App\Services\UserService;
 use App\Support\Registry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Validator;
 use Tests\TestCase;
 
@@ -26,6 +28,32 @@ class AuthTest extends TestCase
         $this->overrideSetting('openreg', 1);
         $this->overrideSetting('email_mode', UserService::EMAIL_REQUIRED);
         $this->overrideSetting('captcha_type', 'graphical');
+    }
+
+    public function testLoginNeedsCaptchaAfterFailures(): void
+    {
+        $this->overrideSetting('captcha_type', 'graphical');
+        $user = User::factory()->create(['password' => Hash::make('secret123')]);
+        // Подбор с разных адресов: лимит маршрута считает попытки одного адреса и его не видит
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $attempt = fn (array $data) => $this->postJson('/api/auth', $data);
+
+        for ($i = 1; $i <= 10; $i++) {
+            $attempt(['login' => $user->login, 'password' => 'wrong'])->assertUnauthorized();
+        }
+
+        $attempt(['login' => $user->login, 'password' => 'secret123'])
+            ->assertStatus(422)->assertJsonValidationErrors('protect');
+
+        // По ответу для почты нельзя узнать, что она от этого логина
+        $attempt(['login' => $user->email, 'password' => 'wrong'])->assertUnauthorized();
+
+        // Владелец не заблокирован: с капчей вход работает
+        $attempt(['login' => $user->login, 'password' => 'secret123'] + $this->captcha())
+            ->assertOk()->assertJsonStructure(['token']);
+
+        $other = User::factory()->create(['password' => Hash::make('secret123')]);
+        $attempt(['login' => $other->login, 'password' => 'secret123'])->assertOk();
     }
 
     public function testCaptchaChallengeIsIssued(): void

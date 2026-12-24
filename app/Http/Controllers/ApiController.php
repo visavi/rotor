@@ -22,6 +22,7 @@ use App\Services\CommentService;
 use App\Services\ComplaintService;
 use App\Services\FeedService;
 use App\Services\FileService;
+use App\Services\LoginGuard;
 use App\Services\RatingService;
 use App\Services\SearchService;
 use App\Services\UserService;
@@ -63,16 +64,22 @@ class ApiController extends Controller
     /**
      * Авторизация и получение токена
      */
-    public function auth(Request $request): JsonResponse
+    public function auth(Request $request, CaptchaService $captcha, LoginGuard $guard): JsonResponse
     {
         $request->validate([
             'login'    => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = getUserByLoginOrEmail($request->input('login'));
+        $login = $request->string('login')->value();
+        $user = getUserByLoginOrEmail($login);
+
+        if ($guard->needsCaptcha($login, $user) && ! $captcha->verify($request)) {
+            throw ValidationException::withMessages(['protect' => __('validator.captcha')]);
+        }
 
         if (! $user || ! password_verify($request->input('password'), $user->password)) {
+            $guard->fail($login, $user);
             abort(401, __('users.incorrect_login_or_password'));
         }
 

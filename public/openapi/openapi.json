@@ -1076,6 +1076,7 @@
                     "Авторизация"
                 ],
                 "summary": "Получить API-токен",
+                "description": "После 10 неудачных входов в аккаунт за час нужна капча: ответ 422 с ошибкой в поле protect. Задание берётся из /captcha, ответ передаётся в полях captcha_key и protect. Если капча на сайте отключена, остаётся только лимит по ip",
                 "operationId": "auth",
                 "security": [],
                 "requestBody": {
@@ -1097,6 +1098,14 @@
                                         "type": "string",
                                         "format": "password",
                                         "description": "Пароль"
+                                    },
+                                    "captcha_key": {
+                                        "type": "string",
+                                        "description": "Ключ задания из /captcha"
+                                    },
+                                    "protect": {
+                                        "type": "string",
+                                        "description": "Разгадка капчи или токен reCAPTCHA"
                                     }
                                 }
                             }
@@ -1127,7 +1136,7 @@
                         "description": "Пользователь заблокирован"
                     },
                     "422": {
-                        "description": "Ошибка валидации"
+                        "description": "Ошибка валидации или нужна капча"
                     },
                     "429": {
                         "description": "Превышен лимит попыток авторизации (10 в минуту с одного ip)"

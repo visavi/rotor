@@ -12,6 +12,7 @@ use App\Http\Requests\User\UserRules;
 use App\Http\Requests\User\VerifyRequest;
 use App\Models\Flood;
 use App\Models\User;
+use App\Services\LoginGuard;
 use App\Services\UserService;
 use App\Support\Locale;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -71,13 +72,15 @@ class UserController extends Controller
     /**
      * Login
      */
-    public function login(Request $request, Flood $flood): View|RedirectResponse
+    public function login(Request $request, Flood $flood, LoginGuard $guard): View|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('home')->with('danger', __('main.already_authorized'));
         }
 
-        $isFlood = $flood->isFlood();
+        $login = $request->old('login');
+        $isFlood = $flood->isFlood()
+            || (is_string($login) && $guard->needsCaptcha($login, getUserByLoginOrEmail($login)));
 
         // Запоминаем страницу, с которой пришёл гость, для возврата после входа.
         // previous() берёт адрес из Referer: ссылка на вход с чужого сайта увела бы туда после входа
@@ -94,7 +97,7 @@ class UserController extends Controller
     /**
      * Вход по логину или почте
      */
-    public function authenticate(Request $request, Flood $flood): RedirectResponse
+    public function authenticate(Request $request, Flood $flood, LoginGuard $guard): RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('home')->with('danger', __('main.already_authorized'));
@@ -104,16 +107,18 @@ class UserController extends Controller
             return redirect('login');
         }
 
-        // Капча — после неудачных попыток
-        if ($flood->isFlood() && ! captchaVerify()) {
+        $login = $request->input('login');
+        $login = is_string($login) ? mb_strtolower($login) : '';
+        $target = getUserByLoginOrEmail($login);
+
+        // Капча — после неудачных попыток с этого адреса или в этот аккаунт
+        if (($flood->isFlood() || $guard->needsCaptcha($login, $target)) && ! captchaVerify()) {
             return redirect('login')
                 ->withInput()
                 ->withErrors(['protect' => __('validator.captcha')]);
         }
 
-        $login = $request->input('login');
         $password = $request->input('password');
-        $login = is_string($login) ? mb_strtolower($login) : '';
         $field = str_contains($login, '@') ? 'email' : 'login';
 
         $credentials = [
@@ -138,6 +143,7 @@ class UserController extends Controller
         }
 
         $flood->saveState(300);
+        $guard->fail($login, $target);
 
         return redirect('login')
             ->withInput()

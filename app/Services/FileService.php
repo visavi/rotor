@@ -391,7 +391,8 @@ class FileService
      * Почему вложения записи менять нельзя, null — можно
      *
      * Правила те же, что у правки самой записи: иначе автор менял бы файл уже
-     * проверенной загрузки, в закрытой теме или когда время на правку вышло
+     * проверенной загрузки, в закрытой теме или когда время на правку вышло.
+     * Если у файлов правила свои, модуль описывает их в политике методом updateFiles
      */
     private function recordDenied(string $type, int $id): ?string
     {
@@ -403,13 +404,14 @@ class FileService
         }
 
         $policy = Gate::getPolicyFor($class);
-        $record = $policy && method_exists($policy, 'update') ? $class::query()->find($id) : null;
+        $ability = $policy && method_exists($policy, 'updateFiles') ? 'updateFiles' : 'update';
+        $record = $policy && method_exists($policy, $ability) ? $class::query()->find($id) : null;
 
         if (! $record) {
             return null;
         }
 
-        $access = Gate::inspect('update', $record);
+        $access = Gate::inspect($ability, $record);
 
         return $access->denied() ? ($access->message() ?: (string) __('ajax.record_not_author')) : null;
     }
