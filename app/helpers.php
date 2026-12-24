@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use ReCaptcha\ReCaptcha;
 
-const ROTOR_VERSION = '14.9.0';
+const ROTOR_VERSION = '14.10.0';
 
 /**
  * @deprecated Мост совместимости для модулей, не обновлённых на datetime. Будет удалён в 15.0
