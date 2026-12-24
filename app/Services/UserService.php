@@ -88,7 +88,7 @@ class UserService
     {
         // Ссылка подтверждения ведёт на сайт: письмо открывают в браузере, а не в приложении
         $confirmToken = self::isEmailConfirm() ? Str::random(32) : null;
-        $confirmUrl = $confirmToken ? route('confirm', ['token' => $confirmToken]) : null;
+        $confirmUrl = $confirmToken ? $this->siteUrl('confirm', $confirmToken) : null;
 
         // Пустую строку в email хранить нельзя: уникальный индекс пропускает только NULL
         $user = User::query()->create([
@@ -141,7 +141,7 @@ class UserService
             'subject'    => 'Регистрация на ' . setting('title'),
             'login'      => $user->login,
             'password'   => '*****',
-            'confirmUrl' => route('confirm', ['token' => $token]),
+            'confirmUrl' => $this->siteUrl('confirm', $token),
         ]);
     }
 
@@ -247,7 +247,7 @@ class UserService
             'to'        => $email,
             'subject'   => 'Изменение email на ' . setting('title'),
             'username'  => $user->getName(),
-            'changeUrl' => route('accounts.edit-mail', ['token' => $token]),
+            'changeUrl' => $this->siteUrl('accounts.edit-mail', $token),
         ]);
 
         EmailChange::query()->create([
@@ -275,7 +275,7 @@ class UserService
             'to'       => $user->email,
             'subject'  => 'Восстановление пароля на ' . setting('title'),
             'username' => $user->getName(),
-            'resetUrl' => route('restore', ['token' => $token]),
+            'resetUrl' => $this->siteUrl('restore', $token),
         ]);
     }
 
@@ -289,6 +289,23 @@ class UserService
             ->delete();
 
         return PasswordReset::query()->where('email', $user->email)->exists();
+    }
+
+    /**
+     * Ссылка с токеном для письма
+     *
+     * Домен из APP_URL, а не из запроса: route() берёт его из заголовка Host,
+     * и гость мог прислать жертве письмо сайта со ссылкой на свой домен.
+     * APP_URL=http://localhost из .env.example — адрес не задан: ссылка на него никуда
+     * не ведёт, поэтому остаётся домен запроса, а админка просит заполнить настройку
+     */
+    private function siteUrl(string $route, string $token): string
+    {
+        if (in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', null, false], true)) {
+            return route($route, ['token' => $token]);
+        }
+
+        return rtrim((string) config('app.url'), '/') . route($route, ['token' => $token], false);
     }
 
     /**

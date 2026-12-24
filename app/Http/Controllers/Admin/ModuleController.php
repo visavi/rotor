@@ -357,7 +357,7 @@ class ModuleController extends AdminController
     {
         $url = trim($request->input('url', ''));
 
-        if (! filter_var($url, FILTER_VALIDATE_URL) || ! in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+        if (! ModuleRegistry::isSecureUrl($url)) {
             return redirect()->back()
                 ->with('danger', __('admin.modules.download_invalid_url'));
         }
@@ -372,7 +372,7 @@ class ModuleController extends AdminController
 
         try {
             // Потоковая запись: лимит проверяется по мере чтения, тело не держим в памяти
-            $response = Http::timeout(30)->withOptions(['stream' => true])->get($url);
+            $response = Http::timeout(30)->withOptions(['stream' => true] + ModuleRegistry::HTTPS_ONLY)->get($url);
 
             if (! $response->ok()) {
                 return redirect()->back()

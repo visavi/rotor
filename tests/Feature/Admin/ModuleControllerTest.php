@@ -138,6 +138,28 @@ class ModuleControllerTest extends TestCase
         ModuleRegistry::factory()->create(['url' => 'https://registry.example.com/modules.json', 'active' => true]);
     }
 
+    public function testDownloadAcceptsOnlyHttps(): void
+    {
+        $zip = $this->makeZip('2.0.0');
+        Http::fake([
+            'https://files.example.com/*' => Http::response('', 302, ['Location' => 'http://files.example.com/module.zip']),
+            'http://files.example.com/*'  => Http::response((string) file_get_contents($zip)),
+        ]);
+
+        // Прямой http и https, который перенаправляет на http
+        foreach (['http', 'https'] as $scheme) {
+            $this->actingAs($this->boss)
+                ->post(route('admin.modules.download'), ['url' => $scheme . '://files.example.com/module.zip'])
+                ->assertRedirect()
+                ->assertSessionHas('danger');
+        }
+
+        Http::assertNotSent(static fn ($request) => str_starts_with($request->url(), 'http://'));
+        $this->assertFalse(Module::query()->where('name', self::FIXTURE)->exists());
+
+        @unlink($zip);
+    }
+
     public function testIndexFallsBackToFileDate(): void
     {
         $response = $this->actingAs($this->boss)->get(route('admin.modules.index'));

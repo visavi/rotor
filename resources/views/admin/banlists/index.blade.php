@@ -36,7 +36,7 @@
                 </div>
 
                 <div class="section-body border-top">
-                    {{ __('users.ending_ban') }}: {{ formatTime((int) now()->diffInSeconds($user->timeban)) }}<br>
+                    {{ __('users.ending_ban') }}: {{ $user->timeban ? formatTime((int) now()->diffInSeconds($user->timeban)) : __('users.ban_permanent') }}<br>
 
                     @if ($user->lastBan->id)
                         {{ __('users.banned') }}: {{ $user->lastBan->sendUser->getProfile() }}<br>

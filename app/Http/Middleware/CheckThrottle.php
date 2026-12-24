@@ -73,10 +73,6 @@ class CheckThrottle
             return false;
         }
 
-        $bannedIps = Cache::rememberForever('ipBan', static function () {
-            return Ban::query()->pluck('id', 'ip')->toArray();
-        });
-
-        return isset($bannedIps[$ip]);
+        return Ban::isBannedIp($ip);
     }
 }

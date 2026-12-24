@@ -81,22 +81,37 @@ class Setting extends Model
         }
 
         try {
-            return self::$settings = Cache::rememberForever('settings', static function () {
-                $settings = Setting::query()
-                    ->pluck('value', 'name')
-                    ->all();
+            return self::$settings = Cache::rememberForever('settings', self::loadSettings(...));
+        } catch (Exception) {
+            // Недоступен может быть только кэш (права, место на диске). Без настроек сайт
+            // считал бы себя неустановленным и открывал установщик
+        }
 
-                return array_map(static function ($value) {
-                    if (is_numeric($value)) {
-                        return ! str_contains((string) $value, '.') ? (int) $value : (float) $value;
-                    }
-
-                    return $value === '' ? null : $value;
-                }, $settings);
-            });
+        try {
+            return self::$settings = self::loadSettings();
         } catch (Exception) {
             return [];
         }
+    }
+
+    /**
+     * Настройки из базы, числа — числами
+     *
+     * @return array<string, mixed>
+     */
+    private static function loadSettings(): array
+    {
+        $settings = self::query()
+            ->pluck('value', 'name')
+            ->all();
+
+        return array_map(static function ($value) {
+            if (is_numeric($value)) {
+                return ! str_contains((string) $value, '.') ? (int) $value : (float) $value;
+            }
+
+            return $value === '' ? null : $value;
+        }, $settings);
     }
 
     /**

@@ -307,7 +307,7 @@ class AccountControllerTest extends TestCase
             ->post('/accounts/apikey', ['action' => 'delete']);
 
         $this->user->refresh();
-        $this->assertSame('', (string) $this->user->apikey);
+        $this->assertNull($this->user->apikey);
 
         $response->assertSessionHas('success');
     }

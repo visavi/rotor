@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Models\File;
+use App\Services\HtmlRenderer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
@@ -54,11 +55,18 @@ trait FileableTrait
     /**
      * Возвращает ссылку на первую картинку записи для og:image
      *
+     * Картинка из скрытого от гостей блока не годится: og:image видят все
+     *
      * Пустая строка, а не null: значение уходит в однострочный @section,
      * а он на null открывает буфер вывода и не закрывает его
      */
     public function getOgImage(): string
     {
-        return $this->getMedia()->first(static fn (File $f) => $f->isImage())?->getUrl() ?? '';
+        $text = (string) ($this->text ?? '');
+        $visible = HtmlRenderer::replaceHidden($text);
+
+        return $this->getMedia()
+            ->first(static fn (File $f) => $f->isImage() && (str_contains($visible, $f->path) || ! str_contains($text, $f->path)))
+            ?->getUrl() ?? '';
     }
 }

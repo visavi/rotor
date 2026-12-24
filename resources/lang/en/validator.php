@@ -29,6 +29,8 @@ return [
     'weight_max'          => 'Maximum image size :weight px!',
     'weight_min'          => 'Minimum image size :weight px!',
     'weight_empty'        => 'Image size is too small!',
+    'weight_pixels'       => 'The image resolution is too large!',
+    'text_markup'         => 'The text with its formatting is too long, shorten it!',
     'files_max'           => 'Allowed to upload no more than :max files!',
     'file_duplicate'      => 'This file is already attached!',
     'files_in_request'    => 'Private message files are sent with the message itself!',

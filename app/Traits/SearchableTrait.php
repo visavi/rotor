@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Models\Search;
+use App\Services\HtmlRenderer;
 
 trait SearchableTrait
 {
@@ -103,7 +104,8 @@ trait SearchableTrait
             }
         }
 
-        $searchText = strip_tags(implode(' ', $values));
+        // Индекс один на всех: по слову из скрытого блока гость узнавал бы его содержимое
+        $searchText = strip_tags(HtmlRenderer::replaceHidden(implode(' ', $values), ' '));
         $searchText = html_entity_decode($searchText, ENT_QUOTES, 'UTF-8');
 
         // убираем BB-код скобки и символы которые мешают fulltext

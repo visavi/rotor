@@ -57,6 +57,11 @@ class UserRequest extends FormRequest
                     return;
                 }
 
+                // Бан без срока и причины не ставится: для него есть своя форма
+                if ($this->input('level') === User::BANNED && ! $user->isBanned()) {
+                    $validator->errors()->add('level', __('users.user_level_ban'));
+                }
+
                 foreach (Registry::$onProfileValidate as $handler) {
                     $handler($user, $this, $validator, false);
                 }

@@ -162,7 +162,8 @@ Route::controller(RecoveryController::class)
     ->group(function () {
         Route::get('/recovery', 'recovery')->name('recovery');
         Route::post('/recovery', 'sendRecovery');
-        Route::get('/restore/{token}', 'restore')->name('restore')->where('token', '[\w]+');
+        Route::get('/restore/{token}', 'confirmRestore')->name('restore')->where('token', '[\w]+');
+        Route::post('/restore/{token}', 'restore')->where('token', '[\w]+');
     });
 
 /* Мои данные */

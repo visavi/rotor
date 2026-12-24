@@ -10,7 +10,12 @@
 
 @section('content')
     {{-- Пустой каталог картинок не должен превращать страницу ошибки в 500 --}}
-    <?php $images = glob(public_path('assets/img/errors/*.{gif,png,jpg,jpeg,webp}'), GLOB_BRACE) ?: []; ?>
+    <?php
+    // 500 с previous — обёртка над внутренней ошибкой: в её тексте пути и SQL, гостю он не нужен
+    $internal = $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+        && $exception->getStatusCode() === 500
+        && $exception->getPrevious();
+    $images = glob(public_path('assets/img/errors/*.{gif,png,jpg,jpeg,webp}'), GLOB_BRACE) ?: []; ?>
 
     <div class="text-center">
         @if ($images)
@@ -19,7 +24,7 @@
 
         <h1>{{ trim(__('errors.error') . ' ' . ($code ?? '')) }}!</h1>
 
-        <div class="lead">{{ $exception->getMessage() ?: ($message ?? '') }}</div>
+        <div class="lead">{{ ($internal ? '' : $exception->getMessage()) ?: ($message ?? '') }}</div>
 
         <div class="my-3">
             @if (url()->previous() === url()->current())

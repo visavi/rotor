@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\User;
 
 use App\Rules\ImageDimensionsRule;
+use App\Rules\ImagePixelsRule;
 use App\Services\FileService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -26,6 +27,7 @@ class PhotoRequest extends FormRequest
                 'extensions:' . implode(',', FileService::extensionList('media_extensions')),
                 'mimes:' . implode(',', FileService::extensionList('media_extensions')),
                 new ImageDimensionsRule(100),
+                new ImagePixelsRule(),
             ],
         ];
     }

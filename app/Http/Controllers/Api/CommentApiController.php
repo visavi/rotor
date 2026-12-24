@@ -42,6 +42,7 @@ class CommentApiController extends Controller
 
         // Общая лента — первые 1000, как на сайте; комментарии автора листаются целиком
         $comments = Comment::query()
+            ->visible()
             ->withUserVote()
             ->when($type, static fn (Builder $query) => $query->where('comments.relate_type', $type))
             ->when($user, static fn (Builder $query, User $user) => $query->where('comments.user_id', $user->id))
@@ -64,6 +65,18 @@ class CommentApiController extends Controller
                 $query->withoutGlobalScope('active')->with('user');
             }])
             ->findOrFail($id);
+
+        // Запись снята с публикации: комментарии видят те же, кто и её, — автор и администрация
+        $relate = Relation::getMorphedModel($comment->relate_type) ? $comment->relate : null;
+        if ($relate
+            && array_key_exists('active', $relate->getAttributes())
+            && ! $relate->getAttribute('active')
+            && ! isAdmin()
+            && (auth()->guest() || $relate->getAttribute('user_id') !== auth()->id())
+        ) {
+            abort(404);
+        }
+        $comment->unsetRelation('relate');
 
         return CommentResource::make($comment);
     }

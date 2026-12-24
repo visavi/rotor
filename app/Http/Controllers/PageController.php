@@ -24,6 +24,8 @@ class PageController extends Controller
         // в resources/custom/views — её не затрёт обновление ядра
         if (
             ! preg_match('|^[a-z0-9_\-]+$|i', $page)
+            // layout — обёртка страниц: подключая сам себя, он ронял процесс
+            || strtolower($page) === 'layout'
             || ! ViewFacade::exists('main/' . $page)
         ) {
             abort(404);

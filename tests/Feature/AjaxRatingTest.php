@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Comment;
+use App\Models\Dialogue;
 use App\Models\Message;
 use App\Models\Spam;
 use App\Models\User;
@@ -99,6 +100,11 @@ class AjaxRatingTest extends TestCase
             'author_id'  => $this->author->id,
             'text'       => 'Сообщение с жалобой',
             'created_at' => now(),
+        ]);
+        Dialogue::factory()->create([
+            'message_id' => $message->id,
+            'user_id'    => $this->voter->id,
+            'author_id'  => $this->author->id,
         ]);
 
         $response = $this->actingAs($this->voter)->postJson('/ajax/complaint', [

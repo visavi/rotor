@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\File;
 use App\Models\Message;
 use App\Rules\ImageDimensionsRule;
+use App\Rules\ImagePixelsRule;
 use App\Support\Registry;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -114,6 +115,12 @@ class FileService
         }
 
         $isImageType = in_array($type, self::mediaTypes(), true);
+
+        // Файлы сообщения уходят вместе с ним: user_id у него — получатель, а не автор,
+        // и адресат мог дописать вложение в чужое письмо
+        if ($id && $type === Message::$morphName) {
+            return ['success' => false, 'status' => 403, 'message' => __('ajax.record_not_author')];
+        }
 
         if ($id) {
             $model = $class::query()->find($id);
@@ -225,7 +232,7 @@ class FileService
      * важно галерее, которая показывает файл картинкой или видео. Файловым
      * разделам оно не нужно: txt с json или csv внутри — обычный текстовый файл
      *
-     * @return array<int, string>
+     * @return array<int, string|ImagePixelsRule>
      */
     private static function fileRules(string $type): array
     {
@@ -236,6 +243,7 @@ class FileService
             'extensions:' . $extensions,
             ...(in_array($type, self::mediaTypes(), true) ? ['mimes:' . $extensions] : []),
             'max:' . self::maxFileSize(),
+            new ImagePixelsRule(),
         ];
     }
 

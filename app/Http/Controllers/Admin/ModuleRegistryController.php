@@ -22,7 +22,7 @@ class ModuleRegistryController extends AdminController
     {
         $url = $request->string('url')->trim()->value();
 
-        if (! filter_var($url, FILTER_VALIDATE_URL)) {
+        if (! ModuleRegistry::isSecureUrl($url)) {
             return redirect()->route('admin.registries.index')
                 ->with('danger', __('admin.registries.invalid_url'));
         }
@@ -48,6 +48,11 @@ class ModuleRegistryController extends AdminController
     public function refresh(int $id): RedirectResponse
     {
         $registry = ModuleRegistry::query()->findOrFail($id);
+
+        if (! ModuleRegistry::isSecureUrl($registry->url)) {
+            return redirect()->route('admin.registries.index')
+                ->with('danger', __('admin.registries.insecure_url'));
+        }
 
         // С очередью ответ приходит сразу, результат опроса появится на странице
         // после прохода воркера. Без неё реестр опрашивается как прежде

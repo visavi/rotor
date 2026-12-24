@@ -12,5 +12,6 @@ return [
     'recovery_instructions'  => 'Password recovery instructions sent to :email',
     'password_not_recovery'  => 'This user did not reset the password!',
     'token_invalid'          => 'The token is invalid!',
+    'restore_confirm'        => 'Press the button to get a new password. The old one will stop working.',
     'success_recovery'       => 'Password has been successfully recovered! Your new password: :password',
 ];

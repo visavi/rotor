@@ -193,10 +193,10 @@
         </div>
     @endif
 
-    @if ($user->level === 'banned' && $user->timeban?->isFuture())
+    @if ($user->hasActiveBan())
         <div class="section-form mb-3 shadow">
             <div class="p-1 my-1 bg-danger text-white">{{ __('users.user_banned') }}</div>
-            {{ __('users.ending_ban') }}: {{ formatTime((int) now()->diffInSeconds($user->timeban)) }}<br>
+            {{ __('users.ending_ban') }}: {{ $user->timeban ? formatTime((int) now()->diffInSeconds($user->timeban)) : __('users.ban_permanent') }}<br>
 
             @if ($banhist)
                 {{ __('users.term') }}: {{ formatTime($banhist->term) }}<br>

@@ -19,7 +19,8 @@ class FileController extends Controller
             return view('files/index');
         }
 
-        if (! preg_match('|^[a-z0-9_\-/]+$|i', $page)) {
+        // layout — обёртка страниц: подключая сам себя (/files//layout), он ронял процесс
+        if (! preg_match('|^[a-z0-9_\-/]+$|i', $page) || strtolower(trim($page, '/')) === 'layout') {
             abort(404);
         }
 

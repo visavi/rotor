@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Attributes\NotFoundMessage;
 use App\Casts\HtmlCast;
+use App\Services\CommentService;
 use App\Support\Registry;
 use App\Traits\CappableTrait;
 use App\Traits\FileableTrait;
@@ -156,11 +157,24 @@ class Comment extends Model
 
     /**
      * Видимые комментарии — у которых relate_type зарегистрирован в morphMap
-     * (комментарии отключённых модулей скрываются)
+     * (комментарии отключённых модулей скрываются), а сама запись опубликована
      */
     public function scopeVisible(Builder $query): Builder
     {
-        return $query->whereIn('relate_type', array_keys(Relation::morphMap()));
+        $types = Relation::morphMap();
+        $query->whereIn('comments.relate_type', array_keys($types));
+
+        foreach (CommentService::types() as $type) {
+            $model = new $types[$type]();
+
+            if ($model->hasNamedScope('active')) {
+                $query->whereNot(static fn (Builder $query) => $query
+                    ->where('comments.relate_type', $type)
+                    ->whereIn('comments.relate_id', $model->newQuery()->where($model->qualifyColumn('active'), false)->select($model->getQualifiedKeyName())));
+            }
+        }
+
+        return $query;
     }
 
     /**

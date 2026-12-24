@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Class Ban
@@ -48,6 +49,16 @@ class Ban extends Model
             'user_id'    => 'int',
             'created_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Заблокирован ли адрес
+     */
+    public static function isBannedIp(string $ip): bool
+    {
+        $bannedIps = Cache::rememberForever('ipBan', static fn () => self::query()->pluck('id', 'ip')->toArray());
+
+        return isset($bannedIps[$ip]);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Tests\Feature\User;
 
 use App\Models\PasswordReset;
 use App\Models\User;
+use App\Services\MailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -81,6 +82,43 @@ class RecoveryControllerTest extends TestCase
             ->assertSee(__('main.already_authorized'));
 
         $this->assertDatabaseCount('password_resets', 0);
+    }
+
+    public function testLinkInMailUsesAppUrlNotHostHeader(): void
+    {
+        config(['app.url' => 'https://site.example']);
+        User::factory()->create(['login' => 'forgetful', 'email' => 'forgetful@example.com']);
+
+        $this->mock(MailService::class)
+            ->shouldReceive('queue')
+            ->once()
+            ->withArgs(static fn (string $view, array $data) => str_starts_with($data['resetUrl'], 'https://site.example/restore/'));
+
+        $this->post('http://evil.example/recovery', ['user' => 'forgetful'])->assertSessionHas('success');
+    }
+
+    public function testOpeningLinkDoesNotChangePassword(): void
+    {
+        $user = User::factory()->create(['email' => 'forgetful@example.com']);
+        PasswordReset::factory()->create(['email' => $user->email, 'token' => 'token', 'created_at' => now()]);
+
+        // Ссылку открывают почтовые фильтры: пароль меняет только кнопка
+        $this->get('/restore/token')->assertOk()->assertSee(__('mails.restore_confirm'));
+        $this->assertGuest();
+        $this->assertSame($user->password, $user->fresh()->password);
+
+        $this->post('/restore/token')->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($user->password, $user->fresh()->password);
+        $this->assertDatabaseCount('password_resets', 0);
+    }
+
+    public function testExpiredTokenIsNotFound(): void
+    {
+        PasswordReset::factory()->create(['token' => 'token', 'created_at' => now()->subHours(2)]);
+
+        $this->get('/restore/token')->assertNotFound();
+        $this->post('/restore/token')->assertNotFound();
     }
 
     public function testAuthorizedUserCannotRestore(): void

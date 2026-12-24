@@ -120,11 +120,20 @@ class Flood extends Model
     /**
      * Страница, на которой считаются попытки
      *
-     * Путь обрезается по длине колонки: строгий MySQL длинное значение не пропустит
+     * Адрес маршрута, а не путь запроса: /%6cogin ведёт туда же, что /login, но считался
+     * отдельно, и антифлуд с капчей обходились другим написанием. Номер записи остаётся:
+     * ответы в разных темах считаются порознь, а сообщения разным получателям — вместе.
+     * Обрезается по длине колонки: строгий MySQL длинное значение не пропустит
      */
     private function getPage(): string
     {
-        return Str::substr(request()->getPathInfo(), 0, 191);
+        $route = request()->route();
+        $id = $route?->parameter('id');
+        $page = $route
+            ? str_replace('{id}', is_scalar($id) ? (string) (int) $id : '', $route->uri())
+            : request()->decodedPath();
+
+        return Str::substr('/' . ltrim($page, '/'), 0, 191);
     }
 
     /**

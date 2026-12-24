@@ -106,7 +106,7 @@ return [
         'update_download'              => 'Download update',
         'update_to'                    => 'Update to :version',
         'update_extracted'             => 'Update downloaded. Click «Apply update» to install!',
-        'download_invalid_url'         => 'Invalid URL!',
+        'download_invalid_url'         => 'Invalid URL! The address must start with https://',
         'download_failed'              => 'Failed to download archive!',
         'download_too_large'           => 'File size exceeds :size!',
         'download_not_zip'             => 'The file at the URL is not a ZIP archive!',
@@ -137,7 +137,8 @@ return [
         'not_fetched'                => 'Not fetched',
         'empty'                      => 'No registries added',
         'no_modules'                 => 'No modules available. Add a registry.',
-        'invalid_url'                => 'Invalid registry URL!',
+        'invalid_url'                => 'Invalid registry URL! The address must start with https://',
+        'insecure_url'               => 'The registry is not updated: the address is not https. Delete it and add it again with an https:// address',
         'already_exists'             => 'This registry is already added!',
         'confirm_delete'             => 'Delete this registry?',
         'registry_success_added'     => 'Registry successfully added!',
@@ -189,6 +190,10 @@ return [
     'not_exists_boss' => '
         Attention! Boss profile missing<br>
         No user with boss privileges found in the database',
+    'foreign_app_url' => 'The site address in APP_URL (:url) does not match the current one. Links in emails (password recovery, email confirmation) lead to it. Fix APP_URL in the .env file and run php artisan config:clear',
+    'default_app_key' => '
+        Attention! The site is using the default encryption key (APP_KEY in the .env file)<br>
+        This key is publicly known. Replace it with php artisan key:generate --force, then php artisan config:clear, or enter your own 32 random characters and clear the cache. Everyone will have to log in again.',
     'exists_install' => '
         Attention! It is necessary to delete the file app/Http/Controllers/InstallController.php<br>
         The presence of this file may compromise the security of the site. Remove it now!',

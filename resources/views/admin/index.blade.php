@@ -238,6 +238,18 @@
         </div>
     @endif
 
+    @if (isForeignAppUrl())
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i> {{ __('admin.foreign_app_url', ['url' => config('app.url')]) }}
+        </div>
+    @endif
+
+    @if (isDefaultAppKey())
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i> {!! __('admin.default_app_key') !!}
+        </div>
+    @endif
+
     @if (file_exists(app_path('Http/Controllers/InstallController.php')))
         <div class="alert alert-danger">
             <i class="fas fa-exclamation-triangle"></i> {!! __('admin.exists_install') !!}

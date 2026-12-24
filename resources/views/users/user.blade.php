@@ -74,10 +74,10 @@ $serviceFields = array_filter([
         </div>
     @endif
 
-    @if ($user->level === 'banned' && $user->timeban?->isFuture())
+    @if ($user->hasActiveBan())
         <div class="alert alert-danger">
             <b>{{ __('users.user_banned') }}</b><br>
-            {{ __('users.ending_ban') }}: {{ formatTime((int) now()->diffInSeconds($user->timeban)) }}
+            {{ __('users.ending_ban') }}: {{ $user->timeban ? formatTime((int) now()->diffInSeconds($user->timeban)) : __('users.ban_permanent') }}
             @if ($user->lastBan->id)
                 <br>{{ __('users.reason_ban') }}: {{ $user->lastBan->getReason() }}
             @endif

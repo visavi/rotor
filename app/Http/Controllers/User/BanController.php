@@ -21,7 +21,7 @@ class BanController extends Controller
     {
         $user = $this->bannedUser();
 
-        if (! $user->timeban || $user->timeban->lte(now())) {
+        if ($user->timeban && $user->timeban->lte(now())) {
             $user->update([
                 'level'   => User::USER,
                 'timeban' => null,

@@ -116,7 +116,7 @@ class AccountController extends Controller
         }
 
         if ($request->input('action') === 'delete') {
-            $apiKey = '';
+            $apiKey = null;
             $message = __('users.token_success_deleted');
         }
 

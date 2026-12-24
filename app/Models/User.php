@@ -70,7 +70,7 @@ use InvalidArgumentException;
  * @property bool                 $notify_mention
  * @property bool                 $notify_reply
  * @property bool                 $notify_comment
- * @property string               $apikey
+ * @property string|null          $apikey
  * @property string|null          $subscribe
  * @property string               $remember_token
  * @property string|null          $confirm_token
@@ -721,6 +721,14 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     public function isBanned(): bool
     {
         return $this->level === self::BANNED;
+    }
+
+    /**
+     * Действует ли бан: срок не вышел или его нет вовсе
+     */
+    public function hasActiveBan(): bool
+    {
+        return $this->isBanned() && (! $this->timeban || $this->timeban->isFuture());
     }
 
     /**

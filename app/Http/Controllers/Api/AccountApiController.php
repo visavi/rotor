@@ -142,13 +142,13 @@ class AccountApiController extends Controller
 
         // Удаление токена закрывает доступ к API — текущий запрос последний
         $delete = $request->input('action') === 'delete';
-        $apikey = $delete ? '' : Str::random(32);
+        $apikey = $delete ? null : Str::random(32);
 
         $user->update(['apikey' => $apikey]);
 
         return response()->json([
             'message' => $delete ? __('users.token_success_deleted') : __('users.token_success_changed'),
-            'token'   => $apikey ?: null,
+            'token'   => $apikey,
         ]);
     }
 

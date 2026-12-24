@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Concerns\ResolvesAttachments;
 use App\Models\Comment;
+use App\Services\HtmlRenderer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -84,7 +85,7 @@ class CommentResource extends JsonResource
         return [
             'id'      => $parent->id,
             'login'   => $parent->deleted_at ? null : $parent->user->login,
-            'excerpt' => $parent->deleted_at ? null : mb_substr(strip_tags($parent->text), 0, 100),
+            'excerpt' => $parent->deleted_at ? null : mb_substr(strip_tags(HtmlRenderer::hidden($parent->text, '')), 0, 100),
         ];
     }
 }

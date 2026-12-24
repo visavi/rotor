@@ -295,7 +295,7 @@ function statsBanned(): int
 {
     return User::query()
         ->where('level', User::BANNED)
-        ->where('timeban', '>', now())
+        ->where(static fn ($query) => $query->whereNull('timeban')->orWhere('timeban', '>', now()))
         ->count();
 }
 
@@ -404,7 +404,9 @@ function icons(string $ext): HtmlString
  */
 function truncateDescription(HtmlString|string|null $value, int $words = 20, string $end = ''): string
 {
-    $value = preg_replace('/<[^>]+>/', ' ', (string) $value) ?? '';
+    // Описание попадает в meta: скрытое от гостей туда не идёт
+    $value = HtmlRenderer::hidden((string) $value, '');
+    $value = preg_replace('/<[^>]+>/', ' ', $value) ?? '';
     $value = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
     $value = trim(preg_replace('/\s+/', ' ', $value) ?? '');
 
@@ -495,7 +497,8 @@ function sendNotify(string $text, string $url, string $title, array $exclude = [
     preg_match_all('/<a[^>]+class="user"[^>]*href="\/users\/([\w\-]+)"/', $text, $matches);
 
     if (! empty($matches[1])) {
-        $usersAnswer = array_unique(array_diff($matches[1], $excludeLogins));
+        // Не больше десяти: одним комментарием с сотнями упоминаний рассылали спам от имени сайта
+        $usersAnswer = array_slice(array_unique(array_diff($matches[1], $excludeLogins)), 0, 10);
 
         foreach ($usersAnswer as $user) {
             $user = getUserByLogin($user);
@@ -1084,6 +1087,7 @@ function translationScript(): string
 function absolutizeUrls(string $text): string
 {
     $base = config('app.url');
+    $text = HtmlRenderer::hidden($text);
 
     return preg_replace('/(href|src)="(\/[^"]*)"/', '$1="' . $base . '$2"', $text) ?? $text;
 }
@@ -1097,4 +1101,23 @@ function canonicalUrl(): string
     $page = request()->integer('page');
 
     return request()->url() . ($page > 1 ? '?page=' . $page : '');
+}
+
+/**
+ * Отличается ли домен сайта от APP_URL: из него строятся ссылки в письмах
+ */
+function isForeignAppUrl(): bool
+{
+    $domain = static fn (?string $host): string => preg_replace('/^www\./', '', strtolower((string) $host)) ?? '';
+
+    return $domain(parse_url((string) config('app.url'), PHP_URL_HOST) ?: '') !== $domain(request()->getHost());
+}
+
+/**
+ * Работает ли сайт с ключом шифрования из .env.example: он известен всем,
+ * и подписи с зашифрованными данными можно подделать
+ */
+function isDefaultAppKey(): bool
+{
+    return trim((string) config('app.key'), '0') === '';
 }

@@ -28,8 +28,8 @@ Route::controller(ApiController::class)->group(function () {
     Route::get('/config', 'config');
     // Токен необязателен: гостю лента отдаётся без голосов
     Route::get('/feed', 'feed')->middleware('check.token.optional');
-    // Поиск открыт и не зависит от пользователя, токен не нужен
-    Route::get('/search', 'search');
+    // Токен необязателен: с ним в тексте виден скрытый от гостей блок
+    Route::get('/search', 'search')->middleware('check.token.optional');
     // Статистика общая для всех, от пользователя не зависит
     Route::get('/stats', 'stats');
     // Спецификация для Swagger UI, разделы выключенных модулей в неё не попадают
@@ -56,8 +56,8 @@ Route::controller(PageApiController::class)->group(function () {
     Route::get('/statuses', 'statuses');
 });
 
-// Чтение комментария открыто, как и страница записи
-Route::get('/comments/{id}', [CommentApiController::class, 'show'])->whereNumber('id');
+// Чтение комментария открыто, как и страница записи; с токеном виден и скрытый от гостей блок
+Route::get('/comments/{id}', [CommentApiController::class, 'show'])->whereNumber('id')->middleware('check.token.optional');
 // Токен необязателен: с ним в ленте приходит голос пользователя
 Route::get('/comments', [CommentApiController::class, 'index'])->middleware('check.token.optional');
 

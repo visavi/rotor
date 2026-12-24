@@ -25,10 +25,10 @@
 
     <i class="fa fa-history"></i> <b><a href="{{ route('admin.banhists.view', ['user' => $user->login]) }}">{{ __('index.ban_history') }}</a></b><br><br>
 
-    @if ($user->level === 'banned' && $user->timeban?->isFuture())
+    @if ($user->hasActiveBan())
         <div class="section shadow mb-3">
             <div class="p-1 my-1 bg-danger text-white">{{ __('users.user_banned') }}</div>
-            {{ __('users.ending_ban') }}: {{ formatTime((int) now()->diffInSeconds($user->timeban)) }}<br>
+            {{ __('users.ending_ban') }}: {{ $user->timeban ? formatTime((int) now()->diffInSeconds($user->timeban)) : __('users.ban_permanent') }}<br>
         </div>
 
         <i class="fa fa-pencil-alt"></i> <a href="{{ route('admin.bans.change', ['user' => $user->login]) }}">{{ __('main.change') }}</a><br>

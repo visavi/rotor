@@ -5,6 +5,7 @@ use App\Http\Middleware\AdminLogger;
 use App\Http\Middleware\ApplyTheme;
 use App\Http\Middleware\CheckAccessSite;
 use App\Http\Middleware\CheckAdmin;
+use App\Http\Middleware\CheckApiAccess;
 use App\Http\Middleware\CheckInstallSite;
 use App\Http\Middleware\CheckThrottle;
 use App\Http\Middleware\CheckToken;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->throttleApi();
+        $middleware->api(append: [CheckApiAccess::class]);
 
         // Сессия, язык и тема — глобально, а не в группе web: 404 рождается до групп,
         // и без темы и сессии страница ошибки падала бы в 500 «No hint path defined»

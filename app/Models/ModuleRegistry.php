@@ -24,6 +24,10 @@ class ModuleRegistry extends Model
 {
     /** @use HasFactory<\Database\Factories\ModuleRegistryFactory> */
     use HasFactory;
+    /**
+     * Настройка Http: перенаправление на http тоже не принимается
+     */
+    public const array HTTPS_ONLY = ['allow_redirects' => ['protocols' => ['https']]];
 
     protected $guarded = [];
 
@@ -43,6 +47,13 @@ class ModuleRegistry extends Model
 
     public function fetch(bool $force = false): array
     {
+        // Реестр, добавленный раньше по http: подменённый по дороге ответ увёл бы на чужие архивы
+        if (! self::isSecureUrl($this->url)) {
+            $this->fetchFailed = true;
+
+            return $this->cached_data ?? [];
+        }
+
         $ttl = (int) config('modules.registry_cache_ttl');
 
         // Реестр уже опрашивался: отдаём кэш сразу (даже пустой у недоступного реестра),
@@ -62,6 +73,7 @@ class ModuleRegistry extends Model
 
         try {
             $response = Http::timeout(10)
+                ->withOptions(self::HTTPS_ONLY)
                 ->withHeaders(['User-Agent' => 'Rotor/' . ROTOR_VERSION])
                 ->get($this->url);
 
@@ -85,6 +97,14 @@ class ModuleRegistry extends Model
         } catch (\Exception) {
             return $this->markFailed();
         }
+    }
+
+    /**
+     * Реестры и архивы модулей берутся только по https: код из архива сразу исполняется
+     */
+    public static function isSecureUrl(string $url): bool
+    {
+        return filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https';
     }
 
     /**

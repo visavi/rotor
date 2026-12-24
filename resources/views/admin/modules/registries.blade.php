@@ -69,6 +69,10 @@
                         <span class="badge bg-success">{{ __('main.active') }}</span>
                     @endif
 
+                    @if (! App\Models\ModuleRegistry::isSecureUrl($registry->url))
+                        <div class="text-danger my-1">{{ __('admin.registries.insecure_url') }}</div>
+                    @endif
+
                     @if ($registry->cached_at)
                         <span class="text-muted small ms-2">
                             {{ __('admin.registries.updated') }}: {{ dateFixed($registry->cached_at) }}

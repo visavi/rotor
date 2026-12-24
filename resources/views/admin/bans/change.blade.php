@@ -23,14 +23,14 @@
         {{ __('users.reason_ban') }}: {{ $user->lastBan->getReason() }}<br>
     @endif
 
-    {{ __('users.ending_ban') }}: {{ formatTime((int) now()->diffInSeconds($user->timeban)) }}<br>
+    {{ __('users.ending_ban') }}: {{ $user->timeban ? formatTime((int) now()->diffInSeconds($user->timeban)) : __('users.ban_permanent') }}<br>
 
     <div class="section-form mb-3 shadow">
         <form method="post" action="{{ route('admin.bans.change', ['user' => $user->login]) }}">
             @csrf
             <div class="col-sm-4 mb-3{{ hasError('timeban') }}">
                 <label for="timeban" class="form-label">{{ __('admin.bans.time_ban') }}:</label>
-                <input class="form-control" type="datetime-local" name="timeban" id="timeban" value="{{ old('timeban', dateFixed($user->timeban, 'Y-m-d\TH:i')) }}" required>
+                <input class="form-control" type="datetime-local" name="timeban" id="timeban" value="{{ old('timeban', $user->timeban ? dateFixed($user->timeban, 'Y-m-d\TH:i') : '') }}" required>
                 <div class="invalid-feedback">{{ textError('timeban') }}</div>
             </div>
 

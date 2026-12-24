@@ -17,6 +17,17 @@ class TextLengthRuleTest extends TestCase
             ->get('text');
     }
 
+    public function testSizeIsMeasuredAfterCleaning(): void
+    {
+        config(['database.default' => 'mysql']);
+
+        // 64 КБ на входе, 96 КБ после чистки
+        self::assertSame([__('validator.text_markup')], $this->errors(str_repeat('<br>', 16000) . 'a', 0, 10));
+
+        config(['database.default' => 'pgsql']);
+        self::assertSame([], $this->errors(str_repeat('<br>', 16000) . 'a', 0, 10));
+    }
+
     public function testPassesWithinRange(): void
     {
         self::assertSame([], $this->errors('test', 0, 10));

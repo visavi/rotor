@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Message;
 use App\Models\Spam;
 use App\Support\Registry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -65,7 +66,12 @@ class ComplaintService
     private function resolve(string $type, int $id, mixed $page): array
     {
         if ($type === Message::$morphName) {
-            return [Message::query()->find($id), null];
+            // Только из своего диалога: иначе перебором id чужая переписка уходила в панель жалоб
+            $message = Message::query()
+                ->whereHas('dialogues', static fn (Builder $query) => $query->where('user_id', auth()->id()))
+                ->find($id);
+
+            return [$message, null];
         }
 
         if ($type === Comment::$morphName) {

@@ -40,7 +40,7 @@ class BanController extends AdminController
     {
         $user = $this->findBannableUser($request);
 
-        if ($user->level === User::BANNED && $user->timeban?->isFuture()) {
+        if ($user->hasActiveBan()) {
             return redirect($this->editUrl($user))
                 ->withInput()
                 ->withErrors(__('admin.bans.user_banned'));
@@ -159,7 +159,7 @@ class BanController extends AdminController
     {
         $user = $this->findUser($request);
 
-        if ($user->level !== User::BANNED || ! $user->timeban || $user->timeban->isPast()) {
+        if (! $user->hasActiveBan()) {
             abort(200, __('admin.bans.user_not_banned'));
         }
 

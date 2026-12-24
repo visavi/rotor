@@ -43,8 +43,29 @@ class InstallController extends Controller
     /**
      * Главная страница
      */
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
+        // .env исправили после config:cache: проверки ниже пошли бы в прежнюю базу и не пустили сюда
+        $cached = app()->getCachedConfigPath();
+        if (is_file($cached) && is_file(base_path('.env')) && filemtime(base_path('.env')) > filemtime($cached)) {
+            Artisan::call('config:clear');
+            clearstatcache();
+
+            // Файл мог остаться: нет прав на bootstrap/cache. Перенаправление тогда шло бы по кругу
+            if (! is_file($cached)) {
+                return redirect()->route('install');
+            }
+        }
+
+        if ($this->isClosed()) {
+            abort(403);
+        }
+
+        // Данные подключения к базе установленного сайта видит только босс
+        if ($this->isUpdate() && ! isAdmin(User::BOSS)) {
+            return redirect()->route('install.status', ['lang' => app()->getLocale()]);
+        }
+
         // Сброс всех кэшей на входе в установку: после сброса таблиц stale-кэш
         // (settings, modules и пр.) уводит движок в неверное состояние —
         // напр. держит модуль «активным», а его таблицы ещё не мигрированы.
@@ -140,6 +161,10 @@ class InstallController extends Controller
      */
     public function status(): View
     {
+        if ($this->isClosed()) {
+            abort(403);
+        }
+
         if (! Schema::hasTable('migrations')) {
             Artisan::call('migrate:install');
         }
@@ -158,13 +183,13 @@ class InstallController extends Controller
         ini_set('max_execution_time', 0);
         set_time_limit(0);
 
+        if ($this->isClosed()) {
+            abort(403);
+        }
+
         $pending = $this->migrations->getPendingMigrations($this->paths());
 
         if (empty($pending)) {
-            if (! $this->isUpdate()) {
-                Artisan::call('key:generate', ['--force' => true]);
-            }
-
             refreshCaches();
 
             return response()->json(['done' => true, 'migration' => null, 'output' => '']);
@@ -182,9 +207,20 @@ class InstallController extends Controller
         try {
             $output = $this->migrations->runOne($file);
         } catch (\Throwable $e) {
+            report($e);
+
+            // В тексте ошибки — адрес и имя базы, а обновление доступно и гостю
+            $details = ! $this->isUpdate() || isAdmin(User::BOSS) ? $e->getMessage() : 'подробности в логе сайта, storage/logs';
+
             return response()->json([
-                'error' => "Ошибка миграции {$name}: " . $e->getMessage(),
+                'error' => "Ошибка миграции {$name}: " . $details,
             ], 500);
+        }
+
+        // Обновление мог выполнить гость, а страница со сбросом кэшей ему закрыта:
+        // без сброса сайт остался бы со старыми настройками и маршрутами
+        if ($remaining === 0 && $this->isUpdate()) {
+            refreshCaches();
         }
 
         return response()->json([
@@ -211,9 +247,11 @@ class InstallController extends Controller
      */
     public function seed(): View
     {
-        if (setting('app_installed')) {
+        if ($this->isUpdate()) {
             abort(403);
         }
+
+        $this->replaceDefaultAppKey();
 
         Artisan::call('db:seed', ['--force' => true]);
         $output = Artisan::output();
@@ -228,7 +266,7 @@ class InstallController extends Controller
      */
     public function account(Request $request): View|RedirectResponse
     {
-        if (setting('app_installed')) {
+        if ($this->isUpdate()) {
             abort(403);
         }
 
@@ -308,6 +346,38 @@ class InstallController extends Controller
         clearCache('settings');
 
         return view('install/finish');
+    }
+
+    /**
+     * Закрыт ли установщик
+     *
+     * На установленном сайте он нужен только для обновления: гостю открыт, пока есть
+     * невыполненные миграции, — до них вход на сайт может не работать, — боссу всегда
+     */
+    private function isClosed(): bool
+    {
+        return $this->isUpdate()
+            && ! isAdmin(User::BOSS)
+            && ! $this->migrations->getPendingMigrations($this->paths());
+    }
+
+    /**
+     * Меняет ключ шифрования из .env.example на свой
+     *
+     * Здесь, а не после миграций: заполнение базы мастер не минует.
+     * Если .env закрыт от записи, установка идёт дальше — о ключе напомнит админка
+     */
+    private function replaceDefaultAppKey(): void
+    {
+        if (! isDefaultAppKey()) {
+            return;
+        }
+
+        try {
+            Artisan::call('key:generate', ['--force' => true]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function isUpdate(): bool

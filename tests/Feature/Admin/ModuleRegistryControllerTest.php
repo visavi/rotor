@@ -31,6 +31,23 @@ class ModuleRegistryControllerTest extends TestCase
         $this->baseCount = ModuleRegistry::query()->count();
     }
 
+    public function testHttpRegistryIsRejected(): void
+    {
+        Http::fake();
+
+        $this->actingAs($this->boss)
+            ->post(route('admin.registries.store'), ['url' => 'http://registry.example.com/modules.json'])
+            ->assertSessionHas('danger', __('admin.registries.invalid_url'));
+        $this->assertDatabaseMissing('module_registries', ['url' => 'http://registry.example.com/modules.json']);
+
+        // Добавленный до обновления остаётся в списке, но не опрашивается
+        $registry = ModuleRegistry::factory()->create(['url' => 'http://old.example.com/modules.json']);
+        $registry->fetch(force: true);
+
+        $this->assertTrue($registry->fetchFailed);
+        Http::assertNothingSent();
+    }
+
     public function testIndexShowsRegistries(): void
     {
         ModuleRegistry::factory()->create([
