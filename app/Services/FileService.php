@@ -360,7 +360,7 @@ class FileService
         $files = File::query()
             ->where('relate_type', $type)
             ->whereKey($ids)
-            ->get(['id', 'relate_id', 'user_id']);
+            ->get(['id', 'relate_type', 'relate_id', 'user_id']);
 
         if (! $ids || $files->count() !== count($ids) || $files->pluck('relate_id')->unique()->count() !== 1) {
             return ['success' => false, 'status' => 404, 'message' => 'File not found'];

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Banhist;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Console\Command;
@@ -28,6 +29,9 @@ class DeletePending extends Command
             $users = User::query()
                 ->where('level', User::PENDED)
                 ->where('created_at', '<', now()->subDay())
+                // Побывавших в бане не трогаем: сутки с регистрации прошли, пока ссылка из письма не работала.
+                // Удалить их можно вручную в списке ожидающих
+                ->whereNotIn('id', Banhist::query()->select('user_id'))
                 ->get();
 
             foreach ($users as $user) {
@@ -37,7 +41,8 @@ class DeletePending extends Command
             User::query()
                 ->where('level', User::PENDED)
                 ->update([
-                    'level' => User::USER,
+                    'level'         => User::USER,
+                    'confirm_token' => null,
                 ]);
         }
 

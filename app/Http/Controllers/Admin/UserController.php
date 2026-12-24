@@ -108,6 +108,11 @@ class UserController extends AdminController
             'info'      => $request->validated('info'),
         ]);
 
+        // Подтверждённому вручную ссылка из письма не нужна: по токену бан вернул бы его в ожидающие
+        if (! in_array($user->level, [User::PENDED, User::BANNED], true)) {
+            $user->update(['confirm_token' => null]);
+        }
+
         if ($password) {
             $user->setPassword($password);
 

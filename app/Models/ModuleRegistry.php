@@ -194,6 +194,13 @@ class ModuleRegistry extends Model
                     $version,
                     $extra,
                 );
+
+                // Адрес из чужого реестра, у версии бывает свой: javascript: сработал бы по клику босса
+                $homepage = $modules[$name]['homepage'] ?? null;
+
+                if (! is_string($homepage) || ! preg_match('~^https?://~i', $homepage)) {
+                    unset($modules[$name]['homepage']);
+                }
             }
         }
 

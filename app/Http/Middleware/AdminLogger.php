@@ -22,7 +22,8 @@ class AdminLogger
      */
     public function terminate(Request $request, Response $response): void
     {
-        if (auth()->check()) {
+        // Сюда попадают и отклонённые запросы: любой вошедший засорял бы журнал, открывая адреса админки
+        if (isAdmin()) {
             foreach (Registry::$onAdminLog as $handler) {
                 $handler($request);
             }

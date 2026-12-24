@@ -734,6 +734,22 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     }
 
     /**
+     * Снимает бан: не подтвердивший почту до бана подтверждает её и после
+     *
+     * Токен подтверждения есть только у ожидающих, остальным он обнуляется вместе со сменой уровня
+     */
+    public function liftBan(): void
+    {
+        $isPended = UserService::isEmailConfirm() && $this->confirm_token !== null;
+
+        $this->update([
+            'level'         => $isPended ? self::PENDED : self::USER,
+            'timeban'       => null,
+            'confirm_token' => $isPended ? $this->confirm_token : null,
+        ]);
+    }
+
+    /**
      * Check user pended
      */
     public function isPended(): bool

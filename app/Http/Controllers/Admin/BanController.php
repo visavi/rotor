@@ -108,10 +108,7 @@ class BanController extends AdminController
     {
         $user = $this->findBannedUser($request);
 
-        $user->update([
-            'level'   => User::USER,
-            'timeban' => null,
-        ]);
+        $user->liftBan();
 
         Banhist::query()->create([
             'user_id'      => $user->id,

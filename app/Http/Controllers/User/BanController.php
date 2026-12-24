@@ -22,10 +22,7 @@ class BanController extends Controller
         $user = $this->bannedUser();
 
         if ($user->timeban && $user->timeban->lte(now())) {
-            $user->update([
-                'level'   => User::USER,
-                'timeban' => null,
-            ]);
+            $user->liftBan();
 
             return redirect()->route('home')
                 ->with('success', __('users.ban_expired'));

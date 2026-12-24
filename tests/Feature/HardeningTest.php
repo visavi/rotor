@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Banhist;
 use App\Models\BlackList;
 use App\Models\Comment;
 use App\Models\File;
 use App\Models\Flood;
+use App\Models\Message;
+use App\Models\ModuleRegistry;
 use App\Models\User;
 use App\Rules\EmailRule;
 use App\Rules\ImagePixelsRule;
@@ -293,5 +296,96 @@ class HardeningTest extends TestCase
 
         $this->actingAs($user)->get('/ban')->assertOk()->assertSee(__('users.ban_permanent'));
         $this->assertSame(User::BANNED, $user->fresh()->level);
+    }
+
+    public function testStaffCannotDeleteFilesOfForeignMessages(): void
+    {
+        $author = User::factory()->create();
+        $file = File::factory()->create(['relate_type' => Message::$morphName, 'relate_id' => 1, 'user_id' => $author->id]);
+        $payload = ['type' => Message::$morphName, 'id' => $file->id];
+
+        $this->actingAs(User::factory()->boss()->create())->postJson('/ajax/file/delete', $payload)->assertForbidden();
+        $this->postJson('/ajax/file/sort', ['type' => Message::$morphName, 'sort' => (string) $file->id])->assertForbidden();
+        $this->assertModelExists($file);
+
+        $this->actingAs($author)->postJson('/ajax/file/delete', $payload)->assertOk();
+        $this->assertModelMissing($file);
+    }
+
+    public function testBanKeepsEmailUnconfirmed(): void
+    {
+        $this->overrideSetting('email_mode', UserService::EMAIL_CONFIRM);
+
+        $pended = User::factory()->create(['level' => User::BANNED, 'timeban' => now()->subMinute(), 'confirm_token' => Str::random(32)]);
+        $this->actingAs($pended)->get('/ban')->assertRedirect();
+        $this->assertSame(User::PENDED, $pended->fresh()->level);
+
+        // Снятие бана администрацией — так же
+        $pended->update(['level' => User::BANNED, 'timeban' => now()->addDay()]);
+        $this->actingAs(User::factory()->boss()->create())
+            ->post('/admin/bans/unban?user=' . $pended->login)
+            ->assertRedirect();
+        $this->assertSame(User::PENDED, $pended->fresh()->level);
+
+        $confirmed = User::factory()->create(['level' => User::BANNED, 'timeban' => now()->subMinute(), 'confirm_token' => null]);
+        $this->actingAs($confirmed)->get('/ban')->assertRedirect();
+        $this->assertSame(User::USER, $confirmed->fresh()->level);
+    }
+
+    public function testActivatedUsersLoseConfirmToken(): void
+    {
+        // Иначе после бана активный аккаунт стал бы ожидающим и удалился через сутки
+        $this->overrideSetting('email_mode', UserService::EMAIL_REQUIRED);
+        $user = User::factory()->create(['level' => User::PENDED, 'confirm_token' => 'pended']);
+        $this->artisan('delete:pending')->assertSuccessful();
+        $this->assertSame([User::USER, null], [$user->fresh()->level, $user->fresh()->confirm_token]);
+
+        $stale = User::factory()->create(['confirm_token' => 'stale']);
+        $pended = User::factory()->create(['level' => User::PENDED, 'confirm_token' => 'fresh']);
+        (require base_path('database/upgrades/2026_12_25_000000_clear_stale_users_confirm_token.php'))->up();
+        $this->assertNull($stale->fresh()->confirm_token);
+        $this->assertSame('fresh', $pended->fresh()->confirm_token);
+    }
+
+    public function testRegistryHomepageIsHttpOnly(): void
+    {
+        ModuleRegistry::query()->delete();
+        ModuleRegistry::factory()->create(['url' => 'https://registry.example.com/m.json', 'active' => true, 'cached_at' => now(), 'cached_data' => ['modules' => [
+            ['module' => 'Evil', 'homepage' => 'javascript:alert(1)'],
+            ['module' => 'EvilVersion', 'versions' => [['version' => '1.0.0', 'homepage' => 'javascript:alert(1)']]],
+            ['module' => 'Good', 'homepage' => 'https://example.com'],
+        ]]]);
+
+        $modules = ModuleRegistry::getAvailableModules();
+
+        $this->assertArrayNotHasKey('homepage', $modules['Evil']);
+        $this->assertArrayNotHasKey('homepage', $modules['EvilVersion']);
+        $this->assertSame('https://example.com', $modules['Good']['homepage']);
+    }
+
+    public function testPendedUserSurvivesCleanupAfterBan(): void
+    {
+        $this->overrideSetting('email_mode', UserService::EMAIL_CONFIRM);
+        $attributes = ['level' => User::PENDED, 'confirm_token' => 'token', 'created_at' => now()->subDays(3)];
+
+        $banned = User::factory()->create($attributes);
+        Banhist::factory()->create(['user_id' => $banned->id]);
+        $abandoned = User::factory()->create($attributes);
+
+        $this->artisan('delete:pending')->assertSuccessful();
+
+        $this->assertModelExists($banned);
+        $this->assertModelMissing($abandoned);
+    }
+
+    public function testLiftedBanClearsTokenWithoutConfirmation(): void
+    {
+        // Иначе после возврата режима подтверждения следующий бан сделал бы активный аккаунт ожидающим
+        $this->overrideSetting('email_mode', UserService::EMAIL_REQUIRED);
+        $user = User::factory()->create(['level' => User::BANNED, 'timeban' => now()->subMinute(), 'confirm_token' => 'token']);
+
+        $this->actingAs($user)->get('/ban')->assertRedirect();
+
+        $this->assertSame([User::USER, null], [$user->fresh()->level, $user->fresh()->confirm_token]);
     }
 }
