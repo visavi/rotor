@@ -8,6 +8,10 @@ AddDefaultCharset UTF-8
 
     RewriteEngine On
 
+    # Загруженный PHP не должен выполниться, даже если попал в каталог в обход движка.
+    # Остальные скрипты не запрещаем: .py и .sh могут быть обычными вложениями
+    RewriteRule ^(assets|themes|uploads)/.*\.(php\d?|phtml|phar|phps|pht)(/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

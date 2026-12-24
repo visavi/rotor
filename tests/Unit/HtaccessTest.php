@@ -65,4 +65,34 @@ class HtaccessTest extends TestCase
 
         return false;
     }
+
+    public static function uploadProvider(): array
+    {
+        return [
+            ['uploads/files/shell.php', true],
+            ['uploads/files/shell.PHP', true],
+            ['uploads/files/shell.php/x', true],
+            ['uploads/avatars/shell.phtml', true],
+            ['uploads/shell.phar', true],
+            ['assets/modules/shell.php', true],
+            ['uploads/files/photo.jpg', false],
+            ['uploads/files/script.py', false],
+            ['uploads/files/my.php.jpg', false],
+            ['uploads/files/note.phpx', false],
+            ['index.php', false],
+            ['forums/uploads/index.php', false],
+        ];
+    }
+
+    /**
+     * Скрипт в каталоге загрузок не выполняется
+     */
+    #[DataProvider('uploadProvider')]
+    public function testScriptInUploadsIsForbidden(string $path, bool $isForbidden): void
+    {
+        $content = (string) file_get_contents(dirname(__DIR__, 2) . '/public/.htaccess');
+
+        $this->assertSame(1, preg_match('/^\s*RewriteRule (\S*uploads\S*) - \[F,L,NC\]$/m', $content, $rule));
+        $this->assertSame($isForbidden, preg_match('~' . $rule[1] . '~i', $path) === 1);
+    }
 }

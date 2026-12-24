@@ -79,7 +79,7 @@
                         </span>
                         &nbsp;·&nbsp;
                         <span class="text-muted small">
-                            {{ __('admin.registries.modules_count') }}: {{ count($registry->cached_data['modules'] ?? []) }}
+                            {{ __('admin.registries.modules_count') }}: {{ count($registry::normalize($registry->cached_data)['modules']) }}
                         </span>
                     @else
                         <span class="text-muted small ms-2">{{ __('admin.registries.not_fetched') }}</span>

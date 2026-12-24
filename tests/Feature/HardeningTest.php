@@ -18,6 +18,7 @@ use App\Services\CaptchaService;
 use App\Services\CommentService;
 use App\Services\HtmlRenderer;
 use App\Services\UserService;
+use App\Support\Registry;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -387,5 +388,55 @@ class HardeningTest extends TestCase
         $this->actingAs($user)->get('/ban')->assertRedirect();
 
         $this->assertSame([User::USER, null], [$user->fresh()->level, $user->fresh()->confirm_token]);
+    }
+
+    public function testBrokenRegistryDoesNotBreakAdmin(): void
+    {
+        ModuleRegistry::query()->delete();
+        $registry = ModuleRegistry::factory()->create(['url' => 'https://registry.example.com/m.json', 'active' => true, 'cached_at' => now(), 'cached_data' => [
+            'name'    => ['x'],
+            'modules' => [
+                'boom',
+                ['module' => ['x']],
+                ['module' => 'Broken', 'versions' => 'boom'],
+                ['module' => 'NoVersion', 'versions' => ['boom', ['requires' => '1.0'], ['name' => 'x']]],
+                ['module' => 'Good', 'name' => ['x'], 'description' => ['x'], 'versions' => [
+                    ['version' => '1.0.0', 'requires' => ['x'], 'released_at' => ['x']],
+                    ['version' => '1.1.0', 'changelog' => ['x']],
+                ]],
+            ],
+        ]]);
+        $boss = User::factory()->create(['level' => User::BOSS]);
+
+        foreach (['/admin/modules', '/admin/modules/marketplace', '/admin/registries'] as $url) {
+            $this->actingAs($boss)->get($url)->assertOk();
+        }
+
+        $this->assertSame('1.1.0', ModuleRegistry::getAvailableModules()['Good']['version']);
+
+        // Список модулей не массивом ронял саму страницу реестров
+        $registry->update(['cached_data' => ['modules' => 'boom']]);
+        $this->actingAs($boss)->get('/admin/registries')->assertOk();
+        $this->actingAs($boss)->get('/admin/modules')->assertOk();
+    }
+
+    public function testComplaintPageIsAlwaysNumber(): void
+    {
+        // Модули приписывают страницу к ссылке на запись: массив ронял жалобу с 500
+        $pages = [];
+        Registry::complaint('fake', static function (int $id, mixed $page) use (&$pages): array {
+            $pages[] = $page;
+
+            return ['model' => null, 'path' => null];
+        });
+        $this->actingAs(User::factory()->create());
+
+        foreach ([['x'], str_repeat('9', 300), 'abc', '-5', '3', null] as $page) {
+            $this->postJson('/ajax/complaint', ['type' => 'fake', 'id' => 1, 'page' => $page])->assertNotFound();
+        }
+
+        unset(Registry::$complaintTypes['fake']);
+
+        $this->assertSame([1, PHP_INT_MAX, 1, 1, 3, 1], $pages);
     }
 }

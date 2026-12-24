@@ -38,6 +38,9 @@ class ComplaintService
      */
     public function create(string $type, int $id, mixed $page = null): array
     {
+        // Модули подставляют страницу в ссылку: массив или длинная строка давали 500
+        $page = is_scalar($page) ? max(1, (int) $page) : 1;
+
         [$model, $path] = $this->resolve($type, $id, $page);
 
         if (! $model) {
@@ -63,7 +66,7 @@ class ComplaintService
      *
      * @return array{0: ?Model, 1: ?string}
      */
-    private function resolve(string $type, int $id, mixed $page): array
+    private function resolve(string $type, int $id, int $page): array
     {
         if ($type === Message::$morphName) {
             // Только из своего диалога: иначе перебором id чужая переписка уходила в панель жалоб

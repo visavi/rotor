@@ -9,6 +9,7 @@ use App\Models\Comment;
 use App\Models\User;
 use App\Support\Registry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 #[CoversClass(HtmlCast::class)]
@@ -79,6 +80,58 @@ class HtmlCastTest extends TestCase
 
         $this->assertSame(
             '<p style="text-align: center"><span style="color: #ff0000; background-color: rgb(255, 255, 0); font-size: 18px">текст</span></p><span>скрыто</span>',
+            $comment->getAttributes()['text'],
+        );
+    }
+
+    #[DataProvider('styleValues')]
+    public function testStyleValuesAreLimited(string $style, bool $isKept): void
+    {
+        // Гигантский шрифт растягивал страницу, прозрачный цвет прятал ссылки от модератора
+        $comment = new Comment(['text' => '<p><span style="' . $style . '">текст</span></p>']);
+
+        $this->assertSame(
+            $isKept ? '<p><span style="' . $style . '">текст</span></p>' : '<p><span>текст</span></p>',
+            $comment->getAttributes()['text'],
+        );
+    }
+
+    public static function styleValues(): array
+    {
+        return [
+            // Всё, что ставит редактор
+            ['font-size: 0.7em', true],
+            ['font-size: 0.85em', true],
+            ['font-size: 1.3em', true],
+            ['font-size: 1.6em', true],
+            ['color: #6b7280', true],
+            ['background-color: #ca8a04', true],
+            // Вставка из других текстов
+            ['font-size: 14px', true],
+            ['font-size: 12pt', true],
+            ['color: rgb(255, 0, 0)', true],
+            ['color: red', true],
+            ['font-size: 9999px', false],
+            ['font-size: 1px', false],
+            ['font-size: 0.01em', false],
+            ['font-size: 100vw', false],
+            ['font-size: calc(100px * 100)', false],
+            ['color: transparent', false],
+            ['color: rgba(0, 0, 0, 0)', false],
+            ['color: rgb(0 0 0 / 0%)', false],
+            ['color: #0000', false],
+            ['color: #ff000000', false],
+            ['color: hsla(0, 0%, 0%, 0)', false],
+        ];
+    }
+
+    public function testNestedFontSizesDoNotMultiply(): void
+    {
+        $comment = new Comment(['text' => '<p><span style="font-size: 2em">a<span style="font-size: 2em; color: #ff0000">b</span></span>'
+            . '<span style="font-size: 1.3em">c</span></p>']);
+
+        $this->assertSame(
+            '<p><span style="font-size: 2em">a<span style="color: #ff0000">b</span></span><span style="font-size: 1.3em">c</span></p>',
             $comment->getAttributes()['text'],
         );
     }

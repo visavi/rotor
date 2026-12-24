@@ -11,9 +11,15 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 class HtmlSanitizer
 {
     /**
-     * Свойства style, которые ставит редактор: выравнивание, цвет, фон и размер текста
+     * Пределы размера текста по единицам: редактор ставит от 0.7em до 1.6em, остальное — вставка из Word и с сайтов
      */
-    private const array STYLE_PROPERTIES = ['text-align', 'color', 'background-color', 'font-size'];
+    private const array FONT_SIZES = [
+        'em'  => [0.7, 2],
+        'rem' => [0.7, 2],
+        '%'   => [70, 200],
+        'px'  => [10, 32],
+        'pt'  => [8, 24],
+    ];
 
     /**
      * Видеохостинги, которые встраивает редактор (resources/js/tiptap.js, toEmbedUrl)
@@ -52,31 +58,69 @@ class HtmlSanitizer
     }
 
     /**
-     * Оставляет в style только свойства редактора
+     * Оставляет в style только свойства редактора с допустимыми значениями
      *
      * Symfony чистит атрибуты, но не CSS внутри style: position: fixed и z-index
      * накрывали страницу блоком из комментария, url() подгружал чужой адрес
      */
     private static function filterStyles(string $html): string
     {
-        return preg_replace_callback('/\sstyle="([^"]*)"/i', static function (array $match): string {
-            $kept = [];
+        // Задан ли размер у каждого открытого сейчас p и span: em вложенных тегов перемножаются,
+        // и десяток 1.6em друг в друге снова дал бы буквы во весь экран. Действует только внешний
+        $sizes = [];
 
-            foreach (explode(';', html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5)) as $declaration) {
-                [$property, $value] = array_map(trim(...), explode(':', $declaration, 2)) + [1 => ''];
-                $property = strtolower($property);
+        return preg_replace_callback('/<(\/?)(?:p|span)\b([^>]*)>/i', static function (array $match) use (&$sizes): string {
+            if ($match[1] !== '') {
+                array_pop($sizes);
 
-                if (
-                    in_array($property, self::STYLE_PROPERTIES, true)
-                    && preg_match('/^[#\w\s(),.%-]+$/u', $value)
-                    && ! preg_match('/url|expression|var\s*\(/i', $value)
-                ) {
-                    $kept[] = $property . ': ' . $value;
-                }
+                return $match[0];
             }
 
-            return $kept ? ' style="' . htmlspecialchars(implode('; ', $kept), ENT_QUOTES) . '"' : '';
+            $isNested = in_array(true, $sizes, true);
+            $hasSize = false;
+
+            $tag = preg_replace_callback('/\sstyle="([^"]*)"/i', static function (array $style) use ($isNested, &$hasSize): string {
+                $kept = [];
+
+                foreach (explode(';', html_entity_decode($style[1], ENT_QUOTES | ENT_HTML5)) as $declaration) {
+                    [$property, $value] = array_map(trim(...), explode(':', $declaration, 2)) + [1 => ''];
+                    $property = strtolower($property);
+
+                    if (! self::isStyleAllowed($property, $value) || ($property === 'font-size' && $isNested)) {
+                        continue;
+                    }
+
+                    $hasSize = $hasSize || $property === 'font-size';
+                    $kept[] = $property . ': ' . $value;
+                }
+
+                return $kept ? ' style="' . htmlspecialchars(implode('; ', $kept), ENT_QUOTES) . '"' : '';
+            }, $match[0]) ?? '';
+
+            $sizes[] = $hasSize;
+
+            return $tag;
         }, $html) ?? '';
+    }
+
+    /**
+     * Значение, которое мог поставить редактор или вставка из другого текста
+     *
+     * Свободные значения растягивали страницу буквами в тысячи пикселей и прятали
+     * от модератора ссылки: прозрачным цветом или размером в один пиксель
+     */
+    private static function isStyleAllowed(string $property, string $value): bool
+    {
+        return match ($property) {
+            'text-align' => in_array(strtolower($value), ['left', 'right', 'center', 'justify', 'start', 'end'], true),
+            'font-size'  => preg_match('/^(\d{1,3}(?:\.\d{1,4})?)(em|rem|%|px|pt)$/iD', $value, $size)
+                && (float) $size[1] >= self::FONT_SIZES[strtolower($size[2])][0]
+                && (float) $size[1] <= self::FONT_SIZES[strtolower($size[2])][1],
+            // Прозрачность не проходит ни в каком виде: ни rgba, ни #rrggbbaa, ни словом
+            'color', 'background-color' => preg_match('/^(?:#(?:[\da-f]{3}|[\da-f]{6})|rgb\(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){2}\)|[a-z]{3,20})$/iD', $value)
+                && ! in_array(strtolower($value), ['transparent', 'currentcolor', 'inherit', 'initial', 'unset', 'revert'], true),
+            default => false,
+        };
     }
 
     /**

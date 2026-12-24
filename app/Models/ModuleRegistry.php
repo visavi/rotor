@@ -51,7 +51,7 @@ class ModuleRegistry extends Model
         if (! self::isSecureUrl($this->url)) {
             $this->fetchFailed = true;
 
-            return $this->cached_data ?? [];
+            return self::normalize($this->cached_data);
         }
 
         $ttl = (int) config('modules.registry_cache_ttl');
@@ -68,7 +68,7 @@ class ModuleRegistry extends Model
                 }
             }
 
-            return $this->cached_data ?? [];
+            return self::normalize($this->cached_data);
         }
 
         try {
@@ -86,6 +86,8 @@ class ModuleRegistry extends Model
             if (! is_array($data)) {
                 return $this->markFailed();
             }
+
+            $data = self::normalize($data);
 
             $this->update([
                 'name'        => $data['name'] ?? $this->name,
@@ -134,7 +136,7 @@ class ModuleRegistry extends Model
         $this->fetchFailed = true;
         $this->update(['cached_at' => now()]);
 
-        return $this->cached_data ?? [];
+        return self::normalize($this->cached_data);
     }
 
     /**
@@ -154,6 +156,53 @@ class ModuleRegistry extends Model
     }
 
     /**
+     * Приводит ответ реестра к ожидаемому виду, лишнее отбрасывает
+     *
+     * Ответ пишет чужой сервер и он хранится в базе: одно поле не того типа роняло
+     * все страницы модулей, и отключить такой реестр в админке было нельзя.
+     * Чистится и при чтении — у установленных сайтов битый ответ мог сохраниться раньше
+     */
+    public static function normalize(mixed $data): array
+    {
+        $data = is_array($data) ? $data : [];
+        $modules = [];
+
+        foreach (is_array($data['modules'] ?? null) ? $data['modules'] : [] as $module) {
+            if (! is_array($module) || ! is_string($module['module'] ?? null) || ! preg_match('/^[a-z]\w*$/iD', $module['module'])) {
+                continue;
+            }
+
+            $versions = [];
+
+            foreach (is_array($module['versions'] ?? null) ? $module['versions'] : [] as $version) {
+                if (is_array($version) && is_scalar($version['version'] ?? null)) {
+                    $versions[] = self::scalarFields($version);
+                }
+            }
+
+            $screenshots = array_values(array_filter((array) ($module['screenshots'] ?? []), is_string(...)));
+
+            $modules[] = [
+                ...self::scalarFields($module),
+                ...($screenshots ? ['screenshots' => $screenshots] : []),
+                'versions' => $versions,
+            ];
+        }
+
+        return [...self::scalarFields($data), 'modules' => $modules];
+    }
+
+    /**
+     * Простые поля записи строками: version_compare() и вывод ждут строку
+     *
+     * @return array<string, string>
+     */
+    private static function scalarFields(array $fields): array
+    {
+        return array_map(strval(...), array_filter($fields, is_scalar(...)));
+    }
+
+    /**
      * Returns an array of available modules.
      */
     public static function getAvailableModules(bool $force = false): array
@@ -165,11 +214,7 @@ class ModuleRegistry extends Model
             $data = $registry->fetch($force);
             $registryLabel = $registry->name ?: $registry->url;
 
-            foreach ($data['modules'] ?? [] as $module) {
-                if (! isset($module['module'])) {
-                    continue;
-                }
-
+            foreach ($data['modules'] as $module) {
                 $name = $module['module'];
 
                 if (isset($modules[$name])) {
@@ -177,7 +222,7 @@ class ModuleRegistry extends Model
                     continue;
                 }
 
-                $versions = $module['versions'] ?? [];
+                $versions = $module['versions'];
                 $best = self::bestCompatibleVersion($versions);
                 $latest = $versions[0] ?? [];
                 $version = $best ?? $latest;
