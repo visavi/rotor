@@ -38,6 +38,10 @@ task('build', function () {
 });
 
 after('artisan:migrate', artisan('module:migrate'));
+// Ссылки на файлы модулей нужны до переключения: иначе, пока чистятся старые
+// релизы, стили и скрипты модулей отдают 404
+before('deploy:symlink', artisan('module:sync'));
+// И после: кеш модулей общий, до переключения его мог заполнить старый релиз
 before('deploy:success', artisan('module:sync'));
 after('deploy:success', 'artisan:queue:restart');
 after('deploy:update_code', 'build');
