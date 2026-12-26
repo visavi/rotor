@@ -219,6 +219,59 @@ class HelperTest extends TestCase
         self::assertSame($expected, plural($num, $forms));
     }
 
+    public static function pluralLocaleProvider(): array
+    {
+        $en = 'day,days,days';
+        $de = 'Tag,Tage,Tage';
+        $fr = 'jour,jours,jours';
+        $pl = 'dzień,dni,dni';
+        $plMoney = 'moneta,monety,monet';
+        $ru = 'день,дня,дней';
+
+        return [
+            'en 0'              => ['en', 0, $en, '0 days'],
+            'en 1'              => ['en', 1, $en, '1 day'],
+            'en 2'              => ['en', 2, $en, '2 days'],
+            'en 21'             => ['en', 21, $en, '21 days'],
+            'en 101'            => ['en', 101, $en, '101 days'],
+            'de 1'              => ['de', 1, $de, '1 Tag'],
+            'de 21'             => ['de', 21, $de, '21 Tage'],
+            'de 101'            => ['de', 101, $de, '101 Tage'],
+            'fr 0'              => ['fr', 0, $fr, '0 jour'],
+            'fr 1'              => ['fr', 1, $fr, '1 jour'],
+            'fr 2'              => ['fr', 2, $fr, '2 jours'],
+            'fr 21'             => ['fr', 21, $fr, '21 jours'],
+            'pl 1'              => ['pl', 1, $pl, '1 dzień'],
+            'pl 21'             => ['pl', 21, $pl, '21 dni'],
+            'pl 0, 3-я форма'   => ['pl', 0, $plMoney, '0 monet'],
+            'pl 2, 2-я форма'   => ['pl', 2, $plMoney, '2 monety'],
+            'pl 12, 3-я форма'  => ['pl', 12, $plMoney, '12 monet'],
+            'pl 21, 3-я форма'  => ['pl', 21, $plMoney, '21 monet'],
+            'pl 22, 2-я форма'  => ['pl', 22, $plMoney, '22 monety'],
+            'pl 101, 3-я форма' => ['pl', 101, $plMoney, '101 monet'],
+            // Русские слова склоняются по-русски на странице с любым языком
+            'de, русские слова, 2'  => ['de', 2, $ru, '2 дня'],
+            'de, русские слова, 21' => ['de', 21, $ru, '21 день'],
+            'ua, украинские слова'  => ['ua', 21, 'день,дні,днів', '21 день'],
+        ];
+    }
+
+    #[DataProvider('pluralLocaleProvider')]
+    public function testPlural_followsLanguageRules(string $locale, int $num, string $forms, string $expected): void
+    {
+        app()->setLocale($locale);
+
+        self::assertSame($expected, plural($num, $forms));
+    }
+
+    public function testFormatTime_englishUnits(): void
+    {
+        app()->setLocale('en');
+
+        self::assertSame('1 day 2 hours', formatTime(86400 + 7200));
+        self::assertSame('21 days 1 hour', formatTime(21 * 86400 + 3600));
+    }
+
     public function testPlural_stringForms(): void
     {
         self::assertSame('1 штука', plural(1, 'штука'));

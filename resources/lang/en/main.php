@@ -181,12 +181,12 @@ return [
     'hours'   => 'Hours',
     'days'    => 'Days',
 
-    'plural_years'   => 'years',
-    'plural_months'  => 'months',
-    'plural_days'    => 'days',
-    'plural_hours'   => 'hours',
-    'plural_minutes' => 'minutes',
-    'plural_seconds' => 'seconds',
+    'plural_years'   => 'year,years,years',
+    'plural_months'  => 'month,months,months',
+    'plural_days'    => 'day,days,days',
+    'plural_hours'   => 'hour,hours,hours',
+    'plural_minutes' => 'minute,minutes,minutes',
+    'plural_seconds' => 'second,seconds,seconds',
 
     'male'   => 'Male',
     'female' => 'Female',

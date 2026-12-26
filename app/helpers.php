@@ -805,12 +805,9 @@ function plural(int $num, mixed $forms): string
 
     $formatted = number_format($num, 0, ',', "\u{202F}");
 
-    $n = abs($num) % 100;
-    $index = match (true) {
-        $n % 10 === 1 && $n !== 11                         => 0,
-        $n % 10 > 1 && $n % 10 < 5 && ($n < 12 || $n > 14) => 1,
-        default                                            => 2,
-    };
+    // Русские слова склоняем по-русски и на странице с другим языком
+    $locale = preg_match('/\p{Cyrillic}/u', $forms[0]) ? 'ru' : app()->getLocale();
+    $index = app('translator')->getSelector()->getPluralIndex($locale, abs($num));
 
     return $formatted . ' ' . ($forms[$index] ?? $forms[0]);
 }
