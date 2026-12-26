@@ -93,6 +93,7 @@ return [
         'confirm_delete_files'         => 'Удалить файлы модуля с диска? Это действие необратимо!',
         'module_files_deleted'         => 'Файлы модуля удалены с диска!',
         'marketplace'                  => 'Каталог',
+        'languages'                    => 'Языки',
         'updates_available'            => 'Доступны обновления модулей (:count)',
         'upload'                       => 'Загрузить',
         'download'                     => 'Скачать',

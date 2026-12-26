@@ -52,17 +52,9 @@ class ModuleController extends AdminController
             }
         }
 
-        $installed = array_intersect_key($moduleInstall, $moduleNames);
-        $counts = [
-            'all'           => count($moduleNames),
-            'installed'     => count(array_filter($installed, fn ($m) => $m->active)),
-            'disabled'      => count(array_filter($installed, fn ($m) => ! $m->active)),
-            'not-installed' => count($moduleNames) - count($installed),
-        ];
-
         $failedModules = ModuleServiceProvider::$failed;
 
-        return view('admin/modules/index', compact('moduleInstall', 'moduleNames', 'counts', 'registryModules', 'failedModules'));
+        return view('admin/modules/index', compact('moduleInstall', 'moduleNames', 'registryModules', 'failedModules'));
     }
 
     /**
@@ -300,19 +292,7 @@ class ModuleController extends AdminController
             }
         }
 
-        $counts = ['all' => count($available), 'installed' => 0, 'disabled' => 0, 'not-installed' => 0];
-        foreach ($available as $name => $info) {
-            $localExists = in_array($name, $moduleNames, true);
-            $installed = $modules->get($name);
-
-            if ($installed && $localExists) {
-                $counts[$installed->active ? 'installed' : 'disabled']++;
-            } else {
-                $counts['not-installed']++;
-            }
-        }
-
-        return view('admin/modules/marketplace', compact('available', 'modules', 'moduleNames', 'localVersions', 'counts'));
+        return view('admin/modules/marketplace', compact('available', 'modules', 'moduleNames', 'localVersions'));
     }
 
     /**

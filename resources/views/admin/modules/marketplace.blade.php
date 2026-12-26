@@ -17,16 +17,7 @@
     @include('admin/modules/_tabs')
 
     @if ($available)
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <button class="btn btn-sm btn-primary active" data-module-filter data-filter="all" data-class-active="btn-primary" data-class-idle="btn-outline-primary">{{ __('main.all') }} <span class="badge bg-white text-primary">{{ $counts['all'] }}</span></button>
-            <button class="btn btn-sm btn-outline-success" data-module-filter data-filter="installed" data-class-active="btn-success" data-class-idle="btn-outline-success">{{ __('main.installed') }} <span class="badge bg-success">{{ $counts['installed'] }}</span></button>
-            <button class="btn btn-sm btn-outline-secondary" data-module-filter data-filter="disabled" data-class-active="btn-secondary" data-class-idle="btn-outline-secondary">{{ __('main.disabled') }} <span class="badge bg-warning text-dark">{{ $counts['disabled'] }}</span></button>
-            <button class="btn btn-sm btn-outline-danger" data-module-filter data-filter="not-installed" data-class-active="btn-danger" data-class-idle="btn-outline-danger">{{ __('main.not_installed') }} <span class="badge bg-danger">{{ $counts['not-installed'] }}</span></button>
-
-            <a href="{{ route('admin.modules.marketplace', ['refresh' => 1]) }}" class="btn btn-sm btn-outline-secondary ms-auto">
-                <i class="fas fa-sync-alt"></i> {{ __('main.refresh') }}
-            </a>
-        </div>
+        @include('admin/modules/_groups')
 
         <div class="row g-2 mb-3">
             <div class="col-md-8">
@@ -66,6 +57,7 @@
             @endphp
             <div class="section mb-3 shadow" data-module-card
                  data-status="{{ $status }}"
+                 data-group="{{ \App\Models\Module::isLanguage($name) ? 'languages' : 'modules' }}"
                  data-search="{{ $searchText }}"
                  data-name="{{ mb_strtolower($info['name'] ?? $name) }}"
                  data-version="{{ $info['version'] ?? '0' }}"

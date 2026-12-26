@@ -93,6 +93,7 @@ return [
         'confirm_delete_files'         => 'Видалити файли модуля з диска? Цю дію неможливо скасувати!',
         'module_files_deleted'         => 'Файли модуля видалено з диска!',
         'marketplace'                  => 'Каталог',
+        'languages'                    => 'Мови',
         'updates_available'            => 'Доступні оновлення модулів (:count)',
         'upload'                       => 'Завантажити',
         'download'                     => 'Завантажити',

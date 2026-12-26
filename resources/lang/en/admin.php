@@ -93,6 +93,7 @@ return [
         'confirm_delete_files'         => 'Delete module files from disk? This action is irreversible!',
         'module_files_deleted'         => 'Module files deleted from disk!',
         'marketplace'                  => 'Marketplace',
+        'languages'                    => 'Languages',
         'updates_available'            => 'Module updates available (:count)',
         'upload'                       => 'Upload',
         'download'                     => 'Download',

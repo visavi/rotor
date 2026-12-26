@@ -219,6 +219,48 @@ class ModuleControllerTest extends TestCase
         $response->assertSee('data-released="' . $this->fixtureFileDate() . '"', false);
     }
 
+    public function testMarketplaceSeparatesLanguages(): void
+    {
+        ModuleRegistry::query()->delete();
+        ModuleRegistry::factory()->create([
+            'url'         => 'https://registry.example.com/registry.json',
+            'active'      => true,
+            'cached_at'   => now(),
+            'cached_data' => [
+                'name'    => 'Test Registry',
+                'modules' => [
+                    ['module' => 'LangKlingon', 'name' => 'Клингонский', 'versions' => [['version' => '1.0.0']]],
+                    // Похоже на язык, но это обычный модуль
+                    ['module' => 'Language', 'name' => 'Не язык', 'versions' => [['version' => '1.0.0']]],
+                ],
+            ],
+        ]);
+
+        $html = $this->actingAs($this->boss)->get(route('admin.modules.marketplace'))->assertOk()->getContent();
+
+        $this->assertSame(['клингонский' => 'languages', 'не язык' => 'modules'], $this->cardGroups($html));
+        $this->assertStringContainsString('data-module-group="languages"', $html);
+    }
+
+    public function testIndexPutsModuleIntoModulesGroup(): void
+    {
+        $html = $this->actingAs($this->boss)->get(route('admin.modules.index'))->assertOk()->getContent();
+
+        $this->assertSame('modules', $this->cardGroups($html)['модуль-фикстура'] ?? null);
+    }
+
+    /**
+     * Раздел каждой карточки на странице
+     *
+     * @return array<string, string> [название => раздел]
+     */
+    private function cardGroups(string $html): array
+    {
+        preg_match_all('/data-group="(\w+)".*?data-name="([^"]*)"/s', $html, $matches);
+
+        return array_combine($matches[2], $matches[1]);
+    }
+
     public function testMarketplaceShowsReleaseDate(): void
     {
         ModuleRegistry::query()->delete();

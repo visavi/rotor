@@ -10,11 +10,13 @@
             const search  = document.querySelector('[data-module-search]');
             const sort    = document.querySelector('[data-module-sort]');
             const buttons = Array.from(document.querySelectorAll('[data-module-filter]'));
+            const groups  = Array.from(document.querySelectorAll('[data-module-group]'));
             const cards   = Array.from(list.querySelectorAll('[data-module-card]'));
             // Сортировка по умолчанию — выбранная в разметке, её в адрес не пишем.
             // Не sort.value: Firefox при перезагрузке восстанавливает прошлый выбор
             const defaultSort = sort ? (Array.from(sort.options).find(o => o.defaultSelected) ?? sort.options[0]).value : 'name';
             let statusFilter = 'all';
+            let groupFilter = 'modules';
 
             let clearBtn = null;
             if (search) {
@@ -46,6 +48,18 @@
                 });
             }
 
+            // Числа на статусах — внутри выбранного раздела
+            function setActiveGroup(group) {
+                groupFilter = group;
+
+                groups.forEach(g => g.classList.toggle('active', g.dataset.moduleGroup === group));
+
+                buttons.forEach(b => {
+                    b.querySelector('[data-filter-count]').textContent = cards.filter(card => card.dataset.group === group
+                        && (b.dataset.filter === 'all' || card.dataset.status === b.dataset.filter)).length;
+                });
+            }
+
             function applyFilters() {
                 const query = search ? search.value.trim().toLowerCase() : '';
                 let visible = 0;
@@ -53,7 +67,9 @@
                 cards.forEach(card => {
                     const okStatus = statusFilter === 'all' || card.dataset.status === statusFilter;
                     const okSearch = query === '' || (card.dataset.search || '').includes(query);
-                    const show = okStatus && okSearch;
+                    // Поиск идёт по обоим разделам: язык находится и из «Модулей»
+                    const okGroup  = query !== '' || card.dataset.group === groupFilter;
+                    const show = okStatus && okSearch && okGroup;
                     card.classList.toggle('d-none', !show);
                     if (show) visible++;
                 });
@@ -100,6 +116,9 @@
 
             function writeHash() {
                 const params = new URLSearchParams();
+                if (groupFilter !== 'modules') {
+                    params.set('g', groupFilter);
+                }
                 if (statusFilter !== 'all') {
                     params.set('f', statusFilter);
                 }
@@ -116,6 +135,9 @@
 
             function readHash() {
                 const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+                if (groups.some(g => g.dataset.moduleGroup === params.get('g'))) {
+                    groupFilter = params.get('g');
+                }
                 if (params.has('f')) {
                     statusFilter = params.get('f');
                 }
@@ -126,6 +148,18 @@
                     sort.value = params.get('s');
                 }
             }
+
+            groups.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    // Поиск идёт по обоим разделам, с ним выбор раздела ничего бы не менял
+                    if (search) {
+                        search.value = '';
+                    }
+                    setActiveGroup(this.dataset.moduleGroup);
+                    applyFilters();
+                    writeHash();
+                });
+            });
 
             buttons.forEach(btn => {
                 btn.addEventListener('click', function () {
@@ -151,6 +185,7 @@
             }
 
             readHash();
+            setActiveGroup(groupFilter);
             setActiveButton(statusFilter);
             applySort();
             applyFilters();
