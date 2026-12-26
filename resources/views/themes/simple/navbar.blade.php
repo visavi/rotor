@@ -57,8 +57,11 @@
                     </div>
                 </li>
             @else
-                <li><a href="{{ route('login') }}">{{ __('index.login') }}</a></li>
-                <li><a href="{{ route('register') }}">{{ __('index.register') }}</a></li>
+                <li>
+                    <a href="{{ route('login') }}" aria-label="{{ __('index.login') }}">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                    </a>
+                </li>
             @endif
 
             @hook('navbarEnd')
