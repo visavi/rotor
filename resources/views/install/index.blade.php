@@ -22,9 +22,9 @@
                     <label for="language" class="form-label small text-secondary">Выберите язык — Select language</label>
                     <div class="input-group">
                         <select class="form-select" name="lang" id="language">
-                            @foreach ($languages as $language)
+                            @foreach ($languages as $language => $name)
                                 <?php $selected = ($language === $lang) ? ' selected' : ''; ?>
-                                <option value="{{ $language }}"{{ $selected }}>{{ $language }}</option>
+                                <option value="{{ $language }}"{{ $selected }}>{{ $name }}</option>
                             @endforeach
                         </select>
                         <button class="btn btn-outline-primary">{{ __('main.select') }}</button>

@@ -232,7 +232,7 @@ class UserController extends Controller
     public function setting(#[CurrentUser] User $user): View
     {
         $setting['themes'] = getAvailableThemes();
-        $setting['languages'] = Locale::available();
+        $setting['languages'] = Locale::names();
         $setting['timezones'] = range(-12, 14);
 
         return view('users/settings', compact('user', 'setting'));

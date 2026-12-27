@@ -40,8 +40,7 @@ $localTime = now()->addHours((int) $user->timezone)->format('H:i');
 // Название языка берётся из его же переводов, как в модалке выбора языка.
 // Ключа может не быть — тогда остаётся код
 $language = (string) $user->language;
-$langName = __('main.lang', [], $language);
-$langName = $langName === 'main.lang' ? strtoupper($language) : $langName;
+$langName = \App\Support\Locale::name($language);
 
 // Поля анкеты: пустые не показываются, поэтому собираются заранее.
 // Список разбит надвое — между частями встают поля модулей: они продолжают

@@ -6,6 +6,7 @@ namespace App\Support;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Выбор языка интерфейса
@@ -143,5 +144,37 @@ class Locale
         sort($languages);
 
         return self::$languages = $languages;
+    }
+
+    /**
+     * Самоназвание языка, без перевода — код
+     */
+    public static function name(string $language): string
+    {
+        // Не __(): без своего ключа он вернул бы название запасного языка
+        return Lang::hasForLocale('main.lang', $language)
+            ? (string) __('main.lang', [], $language)
+            : strtoupper($language);
+    }
+
+    /**
+     * Языки с самоназваниями для выбора: первым язык сайта, остальные по алфавиту
+     *
+     * Сравнение побайтовое: письменности сами идут группами, расширение intl не нужно
+     *
+     * @return array<string, string>
+     */
+    public static function names(): array
+    {
+        $names = [];
+        foreach (self::available() as $language) {
+            $names[$language] = self::name($language);
+        }
+
+        asort($names, SORT_STRING);
+
+        $default = (string) setting('language', config('app.locale'));
+
+        return isset($names[$default]) ? [$default => $names[$default]] + $names : $names;
     }
 }

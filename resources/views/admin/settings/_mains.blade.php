@@ -46,29 +46,31 @@
         <div class="invalid-feedback">{{ textError('sets.currency') }}</div>
     </div>
 
-    <?php $languages = array_map('basename', glob(resource_path('lang/*'), GLOB_ONLYDIR)); ?>
-    <?php $inputLang = old('language', $settings['language']); ?>
+    <?php $languages = \App\Support\Locale::names(); ?>
+    <?php $inputLang = old('sets.language', $settings['language']); ?>
 
     <div class="mb-3{{ hasError('sets.language') }}">
         <label for="language" class="form-label">{{ __('settings.language') }}:</label>
         <select class="form-select" id="language" name="sets[language]">
-            @foreach ($languages as $language)
+            @foreach ($languages as $language => $name)
                 <?php $selected = ($language === $inputLang) ? ' selected' : ''; ?>
-                <option value="{{ $language }}"{{ $selected }}>{{ $language }}</option>
+                <option value="{{ $language }}"{{ $selected }}>{{ $name }}</option>
             @endforeach
         </select>
 
         <div class="invalid-feedback">{{ textError('sets.language') }}</div>
     </div>
 
-    <?php $inputLangFallback = old('language_fallback', $settings['language_fallback']); ?>
+    {{-- Запасным может быть только язык ядра: модуль отключат — и вместо текстов останутся ключи --}}
+    <?php $coreLanguages = array_filter($languages, static fn ($code) => is_dir(resource_path('lang/' . $code)), ARRAY_FILTER_USE_KEY); ?>
+    <?php $inputLangFallback = old('sets.language_fallback', $settings['language_fallback']); ?>
 
     <div class="mb-3{{ hasError('sets.language_fallback') }}">
         <label for="language_fallback" class="form-label">{{ __('settings.fallback_language') }}:</label>
         <select class="form-select" id="language_fallback" name="sets[language_fallback]">
-            @foreach ($languages as $language)
+            @foreach ($coreLanguages as $language => $name)
                 <?php $selected = ($language === $inputLangFallback) ? ' selected' : ''; ?>
-                <option value="{{ $language }}"{{ $selected }}>{{ $language }}</option>
+                <option value="{{ $language }}"{{ $selected }}>{{ $name }}</option>
             @endforeach
         </select>
 

@@ -92,8 +92,8 @@ $notifications = [
                     <label for="language" class="form-label">{{ __('users.language') }}:</label>
 
                     <select class="form-select" name="language" id="language">
-                        @foreach ($setting['languages'] as $language)
-                            <option value="{{ $language }}"{{ $language === $inputLang ? ' selected' : '' }}>{{ $language }}</option>
+                        @foreach ($setting['languages'] as $language => $name)
+                            <option value="{{ $language }}"{{ $language === $inputLang ? ' selected' : '' }}>{{ $name }}</option>
                         @endforeach
                     </select>
 

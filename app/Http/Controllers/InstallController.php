@@ -102,7 +102,7 @@ class InstallController extends Controller
         $dirs = [public_path('uploads'), public_path('assets/modules'), base_path('bootstrap/cache'), base_path('modules')];
 
         $dirs = array_merge($storage, $uploads, $dirs);
-        $languages = Locale::available();
+        $languages = Locale::names();
 
         $isUpdate = $this->isUpdate();
         $database = $this->databaseChecks($versions);

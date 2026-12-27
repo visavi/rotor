@@ -7,12 +7,11 @@
         </div>
         <div class="dialog-body">
             <div class="list-group">
-                @foreach (\App\Support\Locale::available() as $lang)
-                    @php($name = __('main.lang', [], $lang))
+                @foreach (\App\Support\Locale::names() as $lang => $name)
                     <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center{{ $lang === app()->getLocale() ? ' active' : '' }}" data-lang="{{ $lang }}">
                         <span>
                             <img src="/assets/flags/{{ $lang }}.svg" alt="{{ $lang }}" width="24" class="me-2 flag" onerror="this.remove()">
-                            {{ $name === 'main.lang' ? strtoupper($lang) : $name }}
+                            {{ $name }}
                         </span>
                         @if ($lang === app()->getLocale())
                             <i class="fas fa-check"></i>
