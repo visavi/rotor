@@ -67,7 +67,10 @@ class DashboardService
     {
         $settings = self::settings();
 
-        $widgets = Cache::remember('dashboard-widgets-' . md5(setting(self::SETTING) ?? ''), self::TTL, function () use ($settings) {
+        // Подписи кэшируются переведёнными, поэтому у каждого языка свой кэш
+        $key = 'dashboard-widgets-' . app()->getLocale() . '-' . md5(setting(self::SETTING) ?? '');
+
+        $widgets = Cache::remember($key, self::TTL, function () use ($settings) {
             $widgets = [];
 
             foreach ($this->handlers() as $key => $handler) {

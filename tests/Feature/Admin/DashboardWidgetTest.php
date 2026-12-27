@@ -408,4 +408,17 @@ class DashboardWidgetTest extends TestCase
             'created_at'  => $date,
         ]);
     }
+
+    public function testWidgetLabelsFollowViewerLanguage(): void
+    {
+        $this->actingAs(User::factory()->create(['level' => User::BOSS]));
+
+        foreach (['ru', 'en'] as $language) {
+            $this->app->setLocale($language);
+
+            $labels = array_column((new DashboardService())->widgets(), 'label');
+
+            $this->assertContains(__('index.widget_registrations'), $labels);
+        }
+    }
 }
