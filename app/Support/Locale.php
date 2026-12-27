@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\App;
 class Locale
 {
     /**
+     * Языки с письмом справа налево
+     */
+    private const array RTL = ['ar', 'dv', 'fa', 'he', 'ps', 'ur', 'yi'];
+
+    /**
      * Каталоги переводов модулей-языков
      *
      * @var array<string, string>
@@ -36,6 +41,30 @@ class Locale
         }
 
         App::setLocale($language);
+    }
+
+    /**
+     * Направление письма текущего языка — для атрибута dir
+     */
+    public static function direction(): string
+    {
+        return in_array(App::getLocale(), self::RTL, true) ? 'rtl' : 'ltr';
+    }
+
+    /**
+     * Подменяет стили Vite зеркальными, если язык пишется справа налево
+     *
+     * Файлы .rtl.css собирает rtlPlugin в vite.config.mjs; у dev-сервера их нет, адреса .scss не меняются
+     *
+     * @return array<string, string>
+     */
+    public static function rtlStyles(?string $src, string $url): array
+    {
+        if (self::direction() === 'ltr' || ! str_ends_with($url, '.css')) {
+            return [];
+        }
+
+        return ['href' => substr($url, 0, -4) . '.rtl.css'];
     }
 
     /**

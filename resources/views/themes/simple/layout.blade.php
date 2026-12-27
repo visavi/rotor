@@ -6,7 +6,7 @@
     из общих сборок ядра — resources/themes/vendor.scss и resources/themes/app.js.
 --}}
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" data-bs-theme="{{ request()->cookie('theme') ?? 'light' }}">
+<html lang="{{ app()->getLocale() }}" dir="{{ App\Support\Locale::direction() }}" data-bs-theme="{{ request()->cookie('theme') ?? 'light' }}">
 <head>
     <meta charset="utf-8">
     @include('app/_theme_detect')

@@ -338,9 +338,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     fancybox.bind('[data-fancybox]:not(.fancybox-exclude)', {})
 
+    const isRtl = document.documentElement.dir === 'rtl'
     let hoveredCarousel = null
     document.querySelectorAll('.f-carousel').forEach(el => {
-        const carousel = fancyCarousel(el, { infinite: true, adaptiveHeight: true }, fancyCarouselPlugins)
+        const carousel = fancyCarousel(el, { infinite: true, adaptiveHeight: true, rtl: isRtl }, fancyCarouselPlugins)
         carousel.init()
 
         el.addEventListener('mouseenter', () => hoveredCarousel = carousel)
@@ -349,10 +350,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('keydown', e => {
         if (!hoveredCarousel) return
-        if (e.key === 'ArrowLeft') {
+        if (e.key === (isRtl ? 'ArrowRight' : 'ArrowLeft')) {
             e.preventDefault()
             hoveredCarousel.prev()
-        } else if (e.key === 'ArrowRight') {
+        } else if (e.key === (isRtl ? 'ArrowLeft' : 'ArrowRight')) {
             e.preventDefault()
             hoveredCarousel.next()
         }

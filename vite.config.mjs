@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite';
+import { build, defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import path from 'path';
 import fs from 'fs';
 import { createHash } from 'crypto';
+import rtlcss from 'rtlcss';
 import { compression } from 'vite-plugin-compression2';
 
 // Собирает переводы для JS из resources/lang/{locale}/main.json
@@ -32,6 +33,69 @@ function langPlugin() {
     };
 }
 
+// Зеркальные стили для арабского и других языков с письмом справа налево.
+// Вторая сборка тех же входов прогоняет стили через rtlcss, рядом с {name}-{hash}.css
+// ложится {name}-{hash}.rtl.css. Он грузится вместо обычного (App\Support\Locale::rtlStyles),
+// остальным языкам ничего не добавляет.
+// Именно сборка, а не обработка готового css: минификация стирает директивы rtl:ignore
+function rtlPlugin() {
+    let config;
+
+    // Fancybox зеркалит себя сам классом is-rtl, второй раз переворачивать нельзя
+    const skipFancybox = {
+        postcssPlugin: 'rtl-skip-fancybox',
+        Once(root, { comment }) {
+            root.each(node => {
+                if (node.source?.input.file?.includes('@fancyapps')) {
+                    node.before(comment({ text: 'rtl:ignore' }));
+                }
+            });
+        },
+    };
+
+    return {
+        name: 'build-rtl',
+        configResolved(resolved) {
+            config = resolved;
+        },
+        async writeBundle(options, bundle) {
+            const { output } = await build({
+                configFile: false,
+                logLevel: 'warn',
+                publicDir: false,
+                base: config.base,
+                resolve: { alias: config.resolve.alias },
+                css: {
+                    preprocessorOptions: config.css.preprocessorOptions,
+                    postcss: { plugins: [skipFancybox, rtlcss()] },
+                },
+                build: {
+                    write: false,
+                    manifest: true,
+                    cssTarget: config.build.cssTarget,
+                    rollupOptions: { input: config.build.rollupOptions.input, output: config.build.rollupOptions.output },
+                },
+            });
+
+            const cssOf = files => {
+                const manifest = JSON.parse(files.find(file => file.fileName.endsWith('manifest.json')).source);
+
+                return Object.entries(manifest).flatMap(([entry, chunk]) =>
+                    [chunk.file, ...chunk.css ?? []]
+                        .filter(file => file.endsWith('.css'))
+                        .map((file, index) => [`${entry}#${index}`, file])
+                );
+            };
+
+            const mirrored = new Map(cssOf(output));
+            for (const [entry, file] of cssOf(Object.values(bundle))) {
+                const { source } = output.find(item => item.fileName === mirrored.get(entry));
+                fs.writeFileSync(path.join(options.dir, file.replace(/\.css$/, '.rtl.css')), source);
+            }
+        },
+    };
+}
+
 export default defineConfig({
     plugins: [
         ...(process.env.BROTLI ? [compression({ algorithm: 'brotliCompress' })] : []),
@@ -50,6 +114,7 @@ export default defineConfig({
             refresh: true,
         }),
         langPlugin(),
+        rtlPlugin(),
     ],
     resolve: {
         alias: {

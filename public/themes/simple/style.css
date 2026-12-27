@@ -163,7 +163,8 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;
-    margin: 0 0 0 auto;
+    margin: 0;
+    margin-inline-start: auto;
     padding: 0;
     list-style: none;
     font-size: 0.9375rem;
@@ -236,7 +237,7 @@ body {
 }
 
 .site-search {
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .site-search input {
@@ -337,7 +338,8 @@ body {
     display: inline-block;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.75rem;
-    margin: 0 1rem 0 0;
+    margin: 0;
+    margin-inline-end: 1rem;
     vertical-align: middle;
 }
 
@@ -437,7 +439,7 @@ body {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 /* showOnline() добавляет <br>, во flex-строке он лишний */
@@ -457,7 +459,7 @@ body {
     .site-menu-toggle {
         display: block;
         order: 2;
-        margin-left: 0.5rem;
+        margin-inline-start: 0.5rem;
     }
 
     /* Шапка держится одной строкой: логотип ужимается, иконки и бургер остаются справа */
@@ -477,7 +479,7 @@ body {
         order: 1;
         flex-wrap: nowrap;
         gap: 0.75rem;
-        margin-left: auto;
+        margin-inline-start: auto;
         font-size: 0.875rem;
     }
 
@@ -495,7 +497,7 @@ body {
     }
 
     .site-search {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 
     /* В мобильном меню пункты идут столбцом, наведения нет — подменю раскрывается тапом по стрелке */
@@ -514,10 +516,11 @@ body {
         position: static;
         min-width: 0;
         margin: 0.25rem 0 0.5rem;
-        padding: 0 0 0 0.75rem;
+        padding: 0;
+        padding-inline-start: 0.75rem;
         background: none;
         border: 0;
-        border-left: 1px solid var(--simple-line);
+        border-inline-start: 1px solid var(--simple-line);
         box-shadow: none;
     }
 
@@ -525,7 +528,7 @@ body {
     .site-nav .treeview-indicator {
         display: inline-block;
         padding: 0.25rem 0.5rem;
-        margin-left: 0.25rem;
+        margin-inline-start: 0.25rem;
         opacity: 0.7;
     }
 
@@ -558,4 +561,16 @@ body {
     .app-title h1 {
         font-size: 1.5rem;
     }
+}
+
+/* Языки с письмом справа налево. Отступы выше заданы от начала строки и переворачиваются сами,
+   а положение — нет: inset-inline не знает старый Safari */
+[dir="rtl"] .site-header__user .bg-notify {
+    right: 60%;
+    left: auto;
+}
+
+[dir="rtl"] .site-nav .treeview-menu {
+    right: 0;
+    left: auto;
 }

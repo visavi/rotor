@@ -159,3 +159,9 @@ h3 {
 // Страница без шапки и меню (бан по IP, закрытый сайт): отступы под них не нужны
 body:not(:has(.app-header)) .app-content { margin-top: 0; }
 body:not(:has(.app-sidebar)) .app-content { margin-left: 0; }
+
+// В Open Sans арабских букв нет: для зеркальной версии называем системные шрифты, где они есть.
+// Блок ниже — не закомментированный код: rtl:raw — команда для rtlcss, не удалять
+/*rtl:raw:
+body { font-family: "Open Sans", "Segoe UI", "SF Arabic", "Geeza Pro", Tahoma, sans-serif; }
+*/

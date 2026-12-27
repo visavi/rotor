@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Attributes\ClearsCache;
+use App\Support\Locale;
 use App\Support\Restatement;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -76,6 +78,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Immutable date
         Date::use(CarbonImmutable::class);
+
+        // Арабский и другие языки справа налево получают зеркальные стили вместо обычных
+        Vite::useStyleTagAttributes(Locale::rtlStyles(...));
+        Vite::usePreloadTagAttributes(Locale::rtlStyles(...));
 
         // Hook directive
         Blade::directive('hook', static function ($expression) {

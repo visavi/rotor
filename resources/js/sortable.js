@@ -125,7 +125,10 @@ export function initSortableTree(trees) {
         const applyDepth = () => {
             if (!dragged) return
 
-            const shift = Math.round((pointerX - dragged.getBoundingClientRect().left) / step)
+            // Вложенность растёт от начала строки: на арабском это правый край
+            const { left, right } = dragged.getBoundingClientRect()
+            const offset = document.documentElement.dir === 'rtl' ? right - pointerX : pointerX - left
+            const shift = Math.round(offset / step)
             const depth = Math.min(Math.max(shift, 0), limit())
 
             if (depth !== depthOf(dragged)) {

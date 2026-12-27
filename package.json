@@ -33,6 +33,7 @@
     },
     "devDependencies": {
         "laravel-vite-plugin": "^3.0.1",
+        "rtlcss": "4.3.0",
         "sass": "^1.91.2",
         "vite": "^8.0.3",
         "vite-plugin-compression2": "^2.5.3"

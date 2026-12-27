@@ -2155,3 +2155,18 @@ a.profile-stat:hover {
 .sidenav-toggled .burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .sidenav-toggled .burger span:nth-child(2) { opacity: 0; }
 .sidenav-toggled .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* Дальше — только для зеркальных стилей (rtlPlugin в vite.config.mjs), в обычные не попадает.
+   Стрелки разворачиваются, код остаётся слева направо, абзац сообщения, значок
+   и поле берут направление по своему тексту: русская реплика на арабской странице читается верно.
+   Упоминание обособлено: латинский логин в начале ответа не решает за весь абзац.
+   Блок ниже — не закомментированный код: rtl:raw — команда для rtlcss, не удалять */
+/*rtl:raw:
+.fa-chevron-right, .fa-chevron-left, .fa-angle-right, .fa-angle-left,
+.fa-arrow-right, .fa-arrow-left, .fa-arrow-circle-left { transform: scaleX(-1); }
+.info-tile:hover .info-tile-arrow { transform: translateX(-3px) scaleX(-1); }
+pre, code, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
+.section-message, .section-message p, .section-message li, .ProseMirror p, .badge, .form-control { unicode-bidi: plaintext; }
+.section-message li, .section-message li p { text-align: right; }
+a.user { unicode-bidi: plaintext; }
+*/

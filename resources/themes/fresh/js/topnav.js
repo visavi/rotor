@@ -16,9 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let startX, scrollLeft, isDragging = false;
 
     function updateFade() {
+        // Справа налево прокрутка отрицательная, а стороны в стилях уже зеркальные
+        const offset = Math.abs(inner.scrollLeft);
         const max = inner.scrollWidth - inner.clientWidth;
-        nav.classList.toggle('has-scroll-left', inner.scrollLeft > 0);
-        nav.classList.toggle('has-scroll-right', inner.scrollLeft < max - 1);
+        nav.classList.toggle('has-scroll-left', offset > 0);
+        nav.classList.toggle('has-scroll-right', offset < max - 1);
     }
 
     inner.addEventListener('scroll', updateFade);
