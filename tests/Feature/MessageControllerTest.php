@@ -91,6 +91,46 @@ class MessageControllerTest extends TestCase
         $this->assertDatabaseCount('messages', 0);
     }
 
+    public function testIndexShowsUnreadCountNextToName(): void
+    {
+        // Прочитанное и своё письма в счётчик не входят
+        $this->user->sendMessage($this->recipient, 'Прочитанное сообщение');
+        Dialogue::query()->where('user_id', $this->user->id)->update(['reading' => 1]);
+        $this->recipient->sendMessage($this->user, 'Свой ответ');
+
+        $this->user->sendMessage($this->recipient, 'Первое новое');
+        $this->user->sendMessage($this->recipient, 'Второе новое');
+
+        foreach (range(1, 3) as $number) {
+            $this->user->sendMessage(null, 'Уведомление ' . $number);
+        }
+
+        $response = $this->actingAs($this->user)->get('/messages')->assertOk();
+
+        $counts = $response->viewData('messages')->pluck('unread_count', 'author_id');
+        $this->assertEquals(2, $counts[$this->recipient->id]);
+        $this->assertEquals(3, $counts[0]);
+
+        // Число стоит в шапке, до превью: превью обрезается по высоте вместе со всем, что внутри
+        $badge = '<span class="badge bg-info" title="' . __('messages.new') . '">';
+        $response->assertSeeInOrder([
+            'dialogue-head', $badge . '3</span>', 'dialogue-preview',
+            'dialogue-head', $badge . '2</span>', 'dialogue-preview',
+        ], false);
+    }
+
+    public function testIndexHidesCountWhenAllRead(): void
+    {
+        $this->user->sendMessage(null, 'Прочитанное уведомление');
+        Dialogue::query()->where('user_id', $this->user->id)->update(['reading' => 1]);
+
+        $this->actingAs($this->user)
+            ->get('/messages')
+            ->assertOk()
+            ->assertSee('Прочитанное уведомление')
+            ->assertDontSee('title="' . __('messages.new') . '"', false);
+    }
+
     public function testDeleteDialogue(): void
     {
         $this->user->sendMessage($this->recipient, 'Входящее сообщение');

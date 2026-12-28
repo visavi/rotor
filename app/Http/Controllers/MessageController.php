@@ -29,13 +29,13 @@ class MessageController extends Controller
             ->select(
                 'author_id',
                 DB::raw('max(message_id) as message_id'),
-                DB::raw('min(case when reading then 1 else 0 end) as all_reading')
+                DB::raw('sum(case when reading then 0 else 1 end) as unread_count')
             )
             ->where('user_id', $me->id)
             ->groupBy('author_id');
 
         $messages = Message::query()
-            ->select('d.*', 'm.text', 'd2.all_reading', 'd3.reading as recipient_read')
+            ->select('d.*', 'm.text', 'd2.unread_count', 'd3.reading as recipient_read')
             ->from('messages as m')
             ->join('dialogues as d', 'd.message_id', 'm.id')
             ->joinSub($lastMessage, 'd2', static function (JoinClause $join) {

@@ -39,6 +39,11 @@
                                 @else
                                     <b>{{ __('messages.system') }}</b>
                                 @endif
+
+                                {{-- Не в превью: оно обрезается по высоте и прячет всё, что ниже третьей строки --}}
+                                @if ($data->unread_count)
+                                    <span class="badge bg-info" title="{{ __('messages.new') }}">{{ $data->unread_count }}</span>
+                                @endif
                             </span>
 
                             <span class="dialogue-date text-muted fst-italic">
@@ -52,10 +57,6 @@
 
                         <div class="dialogue-preview text-muted">
                             {{ $data->getText() }}
-
-                            @unless ($data->all_reading)
-                                <span class="badge bg-info">{{ __('messages.new') }}</span>
-                            @endunless
                         </div>
                     </div>
                 </div>
