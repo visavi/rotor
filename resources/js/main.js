@@ -403,6 +403,14 @@ document.addEventListener('click', function (e) {
 /* Свёрнутая форма: data-compact показывает одно поле ввода,
  * первый фокус в форме раскрывает её насовсем. data-expanded запускает
  * анимацию раскрытия — у формы, открытой с сервера, её нет */
+// Прокрутка над числовым полем в фокусе меняла бы число вместо страницы:
+// цена в настройках незаметно сохранялась другой
+document.addEventListener('wheel', function (e) {
+    if (e.target === document.activeElement && e.target.matches('input[type="number"]')) {
+        e.target.blur()
+    }
+}, { passive: true, capture: true })
+
 document.addEventListener('focusin', function (e) {
     const form = e.target.closest('[data-compact]')
     if (!form) return
