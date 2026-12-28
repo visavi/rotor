@@ -286,6 +286,27 @@ class AccountControllerTest extends TestCase
         $response->assertSessionHasInput('color', 'not-a-color');
     }
 
+    public function testAppearanceResetWithoutPoints(): void
+    {
+        $this->user->update(['point' => 0, 'money' => 0, 'timebonus' => now(), 'color' => '#123456', 'status' => 'Тестовый']);
+
+        $this->actingAs($this->user)->get('/settings')->assertOk()
+            ->assertSee('accounts/editcolor')->assertSee('accounts/editstatus')
+            ->assertSee(__('users.status_confirm_delete'))->assertSee(__('users.color_confirm_delete'));
+
+        // Поменять без актива нельзя, убрать можно бесплатно
+        $this->post('/accounts/editcolor', ['color' => '#654321'])->assertSessionHasErrors(['color' => __('users.color_points')]);
+        $this->post('/accounts/editcolor', ['color' => ''])->assertSessionHasNoErrors();
+        $this->post('/accounts/editstatus', ['status' => ''])->assertSessionHasNoErrors();
+
+        $this->user->refresh();
+        $this->assertNull($this->user->color);
+        $this->assertNull($this->user->status);
+        $this->assertSame(0, $this->user->money);
+
+        $this->get('/settings')->assertOk()->assertDontSee('accounts/editcolor');
+    }
+
     public function testApikeyCreate(): void
     {
         $response = $this->actingAs($this->user)

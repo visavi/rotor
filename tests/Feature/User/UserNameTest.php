@@ -52,4 +52,17 @@ class UserNameTest extends TestCase
 
         $this->assertSame('<span class="text-danger">Модер</span>', $user->getStatuses(0)[$user->id]);
     }
+
+    public function testOwnStatusIsShownWithoutPoints(): void
+    {
+        // Без актива свой статус сохранялся, но на сайте не показывался
+        $user = User::factory()->create(['point' => 0, 'status' => 'Новичок']);
+        $other = User::factory()->create(['point' => 0]);
+
+        clearCache('status');
+        $statuses = $user->getStatuses(3600);
+
+        $this->assertSame('<span class="text-danger">Новичок</span>', $statuses[$user->id]);
+        $this->assertArrayNotHasKey($other->id, $statuses);
+    }
 }

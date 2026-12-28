@@ -159,7 +159,18 @@ $notifications = [
                             <i class="fa-solid fa-circle-exclamation fa-lg"></i>
                             {{ __('users.status_change_condition', ['point' => plural(setting('editstatuspoint'), setting('scorename'))]) }}
                         </div>
+
+                        @if ($user->status)
+                            <form class="mt-3" method="post" action="{{ route('accounts.edit-status') }}" data-confirm="{{ __('users.status_confirm_delete') }}">
+                                @csrf
+                                <input type="hidden" name="status" value="">
+                                {{ __('users.personal_status') }}: <b>{{ $user->status }}</b>
+                                <button class="btn btn-sm btn-outline-danger">{{ __('main.delete') }}</button>
+                            </form>
+                        @endif
                     @endif
+
+                    @hook('settingUserStatus', $user)
                 </div>
 
             <div class="section-form mb-3 shadow">
@@ -189,7 +200,18 @@ $notifications = [
                         <i class="fa-solid fa-circle-exclamation fa-lg"></i>
                         {{ __('users.color_change_condition', ['point' => plural(setting('editcolorpoint'), setting('scorename'))]) }}
                     </div>
+
+                    @if ($user->color)
+                        <form class="mt-3" method="post" action="{{ route('accounts.edit-color') }}" data-confirm="{{ __('users.color_confirm_delete') }}">
+                            @csrf
+                            <input type="hidden" name="color" value="">
+                            {{ __('users.personal_color') }}: <b>{{ $user->color }}</b>
+                            <button class="btn btn-sm btn-outline-danger">{{ __('main.delete') }}</button>
+                        </form>
+                    @endif
                 @endif
+
+                @hook('settingUserColor', $user)
             </div>
         </div>
 

@@ -544,7 +544,10 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
                 ->leftJoin('status', static function (JoinClause $join) {
                     $join->whereRaw('users.point between status.topoint and status.point');
                 })
-                ->where('users.point', '>', 0)
+                // Персональный статус бывает и без актива: его ставит админ или продаёт модуль
+                ->where(static fn (Builder $query) => $query
+                    ->where('users.point', '>', 0)
+                    ->orWhereNotNull('users.status'))
                 ->toBase()
                 ->get();
 

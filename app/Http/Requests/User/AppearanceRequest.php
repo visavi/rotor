@@ -13,7 +13,8 @@ use Illuminate\Validation\Validator;
 /**
  * Платная смена оформления (статус, цвет ника): одни правила на сайт и API
  *
- * Сброс в пустое значение бесплатный, но актив нужен и для него
+ * Сброс в пустое значение бесплатный и доступен всем: статус и цвет могут
+ * достаться и без актива (покупка в модуле), и убрать их нужно уметь
  */
 #[RedirectTo('settings#tab-appearance')]
 abstract class AppearanceRequest extends FormRequest
@@ -74,10 +75,10 @@ abstract class AppearanceRequest extends FormRequest
                 }
 
                 $error = match (true) {
-                    $this->value() === $user->$field                        => 'different',
-                    $user->point < (int) setting('edit' . $field . 'point') => 'points',
-                    $user->money < $this->cost()                            => 'moneys',
-                    default                                                 => null,
+                    $this->value() === $user->$field                                          => 'different',
+                    $this->value() && $user->point < (int) setting('edit' . $field . 'point') => 'points',
+                    $user->money < $this->cost()                                              => 'moneys',
+                    default                                                                   => null,
                 };
 
                 if ($error) {
