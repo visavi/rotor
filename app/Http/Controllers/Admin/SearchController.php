@@ -16,12 +16,13 @@ class SearchController extends AdminController
      */
     public function index(): View
     {
-        $count = Search::query()->count();
-
         $search = Search::query()
             ->selectRaw('relate_type, count(*) as cnt')
             ->groupBy('relate_type')
             ->get();
+
+        // Не отдельным count(*): InnoDB читал бы ради него весь второй индекс
+        $count = $search->sum('cnt');
 
         return view('admin/search/index', compact('count', 'search'));
     }

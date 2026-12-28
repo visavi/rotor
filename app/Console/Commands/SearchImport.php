@@ -7,7 +7,9 @@ use App\Models\User;
 use App\Support\Registry;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 
 class SearchImport extends Command
@@ -55,9 +57,33 @@ class SearchImport extends Command
             $this->syncModelRecords($modelClass);
         }
 
+        // Одного раздела это не касается: ради новостей не пересобирать индекс по всему форуму
+        if (! $filter) {
+            $this->rebuildFullText();
+        }
+
         $this->info('Search index sync completed!');
 
         return SymfonyCommand::SUCCESS;
+    }
+
+    /**
+     * Собирает полнотекстовый индекс заново
+     *
+     * Заливка пачками дописывает в него отдельный кусок каждого слова на каждую пачку:
+     * на 700 тысячах записей он занимал 380 МБ вместо 88 и не помещался в память.
+     * Именно после заливки: оборвётся она — старый индекс останется
+     */
+    protected function rebuildFullText(): void
+    {
+        $this->line(PHP_EOL . 'Rebuilding fulltext index');
+
+        // Двумя запросами: замену индекса на такой же в одном ALTER MariaDB пропускает
+        if (Schema::hasIndex('search', 'search_text_fulltext')) {
+            Schema::table('search', static fn (Blueprint $table) => $table->dropFullText(['text']));
+        }
+
+        Schema::table('search', static fn (Blueprint $table) => $table->fullText(['text']));
     }
 
     /**
