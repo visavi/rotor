@@ -52,6 +52,15 @@ class UserListTest extends TestCase
             ->assertJsonPath('data.0.login', $user->login);
     }
 
+    public function testArrayInSearchIsIgnored(): void
+    {
+        $user = User::factory()->create();
+
+        $this->getJson('/api/users?user[]=x')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/users/search?query[]=x')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($user)->getJson('/ajax/places/city?query[]=x')->assertOk()->assertExactJson([]);
+    }
+
     public function testSortByPointsRespectsOrder(): void
     {
         $rich = User::factory()->create(['point' => 100]);

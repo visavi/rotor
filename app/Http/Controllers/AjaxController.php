@@ -192,7 +192,8 @@ class AjaxController extends Controller
      */
     public function places(string $field, Request $request): JsonResponse
     {
-        $query = $request->string('query')->trim()->value();
+        $query = $request->input('query');
+        $query = is_string($query) ? trim($query) : '';
 
         if (Str::length($query) < 2) {
             return response()->json([]);

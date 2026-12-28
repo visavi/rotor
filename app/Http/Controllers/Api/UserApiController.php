@@ -29,7 +29,9 @@ class UserApiController extends Controller
     public function index(Request $request): JsonResource
     {
         $type = $request->input('type', 'users');
-        $search = $request->string('user')->trim()->value();
+        // Не string(): массив ?user[]= он приводит к строке и падает
+        $search = $request->input('user');
+        $search = is_string($search) ? trim($search) : '';
 
         // Сортировка та же, что на сайте: point, rating, money, created, updated
         [, $orderBy] = User::getSorting($request->input('sort', 'point'), $this->apiOrder($request, 'desc'));
@@ -57,7 +59,8 @@ class UserApiController extends Controller
      */
     public function search(Request $request): JsonResource
     {
-        $query = $request->string('query')->value();
+        $query = $request->input('query');
+        $query = is_string($query) ? $query : '';
 
         if (mb_strlen($query) < 2) {
             return AuthorResource::collection([]);
