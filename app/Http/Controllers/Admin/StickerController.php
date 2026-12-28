@@ -43,6 +43,7 @@ class StickerController extends AdminController
             ->where('category_id', $id)
             ->orderBy(DB::raw('CHAR_LENGTH(code)'))
             ->orderBy('name')
+            ->orderBy('id')
             ->with('category')
             ->paginate(setting('stickerlist'));
 

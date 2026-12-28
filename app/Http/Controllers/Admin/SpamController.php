@@ -72,6 +72,7 @@ class SpamController extends AdminController
         $records = Spam::query()
             ->where('relate_type', $type)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with(['user', $relateWith])
             ->paginate(setting('spamlist'))
             ->appends(['type' => $type]);

@@ -18,6 +18,7 @@ class BanlistController extends AdminController
             ->where('level', User::BANNED)
             ->where(static fn ($query) => $query->whereNull('timeban')->orWhere('timeban', '>', now()))
             ->orderBy('timeban')
+            ->orderBy('id')
             ->with('lastBan')
             ->paginate(setting('reglist'));
 

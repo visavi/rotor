@@ -87,6 +87,7 @@ class UserApiController extends Controller
             ->whereNotNull('o1.user_id')
             ->with('user')
             ->orderByDesc('updated_at')
+            ->orderByDesc('o1.uid')
             ->paginate($this->apiPerPage($request, (int) setting('onlinelist')));
 
         $guests = $this->lastVisits()->whereNull('o1.user_id')->count();

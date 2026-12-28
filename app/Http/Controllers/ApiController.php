@@ -208,6 +208,7 @@ class ApiController extends Controller
             ->where('d.user_id', $user->id)
             ->with('author')
             ->orderBy('d.created_at', $this->apiOrder($request, 'desc'))
+            ->orderBy('d.id', $this->apiOrder($request, 'desc'))
             ->paginate($this->apiPerPage($request));
 
         return DialogueResource::collection($dialogues);
@@ -239,6 +240,7 @@ class ApiController extends Controller
             ->where('d.user_id', $user->id)
             ->where('d.author_id', $author->id)
             ->orderBy('d.created_at', $this->apiOrder($request, 'desc'))
+            ->orderBy('d.id', $this->apiOrder($request, 'desc'))
             ->with('user', 'author', 'files')
             ->paginate($this->apiPerPage($request));
 

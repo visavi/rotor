@@ -41,6 +41,7 @@ class BlacklistController extends AdminController
         $lists = BlackList::query()
             ->where('type', $type)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with('user')
             ->paginate(setting('blacklist'))
             ->appends(['type' => $type]);

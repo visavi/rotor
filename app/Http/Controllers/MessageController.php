@@ -48,6 +48,7 @@ class MessageController extends Controller
             ->where('d.user_id', $me->id)
             ->with('author')
             ->orderByDesc('d.created_at')
+            ->orderByDesc('d.id')
             ->paginate(setting('privatpost'));
 
         return view('messages/index', compact('messages'));
@@ -79,6 +80,7 @@ class MessageController extends Controller
             ->where('d.user_id', $me->id)
             ->where('d.author_id', $user->id)
             ->orderByDesc('d.created_at')
+            ->orderByDesc('d.id')
             ->with('user', 'author', 'files')
             ->paginate(setting('privatpost'));
 

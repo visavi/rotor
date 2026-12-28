@@ -48,6 +48,7 @@ class CommentApiController extends Controller
             ->when($user, static fn (Builder $query, User $user) => $query->where('comments.user_id', $user->id))
             ->with('user', 'files', 'relate')
             ->orderBy('comments.created_at', $this->apiOrder($request, 'desc'))
+            ->orderBy('comments.id', $this->apiOrder($request, 'desc'))
             ->when(! $user, static fn (Builder $query) => $query->capped())
             ->paginate($this->apiPerPage($request, (int) setting('comments_per_page')));
 

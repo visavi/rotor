@@ -28,6 +28,7 @@ class OnlineController extends Controller
             ->whereNotNull('o1.user_id')
             ->with('user')
             ->orderByDesc('updated_at')
+            ->orderByDesc('o1.uid')
             ->paginate(setting('onlinelist'));
 
         return view('pages/online', compact('online', 'guests'));
@@ -50,6 +51,7 @@ class OnlineController extends Controller
             ->whereNull('o2.updated_at')
             ->with('user')
             ->orderByDesc('updated_at')
+            ->orderByDesc('o1.uid')
             ->paginate(setting('onlinelist'));
 
         return view('pages/online', compact('online', 'guests'));

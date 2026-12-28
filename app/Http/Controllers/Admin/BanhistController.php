@@ -20,6 +20,7 @@ class BanhistController extends AdminController
     {
         $records = Banhist::query()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with('user', 'sendUser')
             ->paginate(setting('listbanhist'));
 
@@ -36,6 +37,7 @@ class BanhistController extends AdminController
         $banhist = Banhist::query()
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with('user', 'sendUser')
             ->paginate(setting('listbanhist'))
             ->appends(['user' => $user->login]);

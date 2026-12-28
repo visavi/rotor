@@ -19,6 +19,7 @@ class ReglistController extends AdminController
         $users = User::query()
             ->where('level', User::PENDED)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(setting('reglist'));
 
         return view('admin/reglists/index', compact('users'));

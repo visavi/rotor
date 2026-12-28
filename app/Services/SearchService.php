@@ -100,6 +100,7 @@ class SearchService
             ->whereFullText('text', $terms . '*', ['mode' => 'boolean'])
             ->with('relate')
             ->orderByRaw(...$order)
+            ->orderByDesc('id')
             ->paginate($perPage);
 
         $morphWith = array_filter(array_column(Registry::$search, 'with', 'class'));

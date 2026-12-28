@@ -20,6 +20,7 @@ class IpBanController extends AdminController
     {
         $logs = Ban::query()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with('user')
             ->paginate(setting('ipbanlist'));
 

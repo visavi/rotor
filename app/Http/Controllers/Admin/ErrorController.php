@@ -49,6 +49,7 @@ class ErrorController extends AdminController
         $logs = Error::query()
             ->where('code', $code)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->with('user')
             ->paginate(setting('loglist'))
             ->appends(['code' => $code]);

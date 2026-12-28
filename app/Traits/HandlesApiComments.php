@@ -38,6 +38,7 @@ trait HandlesApiComments
                 $query->withoutGlobalScope('active')->with('user');
             }])
             ->orderBy('comments.created_at', $this->apiOrder($request))
+            ->orderBy('comments.id', $this->apiOrder($request))
             // Размер страницы берётся из настройки сайта, как и на страницах «Все комментарии»
             ->paginate($this->apiPerPage($request, (int) setting('comments_per_page')));
     }

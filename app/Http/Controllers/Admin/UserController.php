@@ -25,6 +25,7 @@ class UserController extends AdminController
     {
         $users = User::query()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(setting('userlist'));
 
         return view('admin/users/index', compact('users'));
@@ -46,6 +47,7 @@ class UserController extends AdminController
                 fn ($query) => $query->where('login', 'like', $q . '%')
             )
             ->orderByDesc('point')
+            ->orderByDesc('id')
             ->paginate(setting('usersearch'))
             ->appends(['q' => $q]);
 
