@@ -39,6 +39,7 @@ class Registry
     public static array $onSendMessage = [];
     public static array $onSaveStatistic = [];
     public static array $onAdminLog = [];
+    public static array $onFeedRender = [];
 
     /**
      * Очищает реестр
@@ -292,6 +293,18 @@ class Registry
         /** @var class-string $class */
         $morphName = $class::$morphName;
         static::$feeds[$morphName] = ['class' => $class] + $config;
+    }
+
+    /**
+     * Регистрирует обработчик порции ленты перед выводом
+     *
+     * Записи ленты приходят из кеша, событие retrieved на них не срабатывает:
+     * здесь модуль получает их номера, чтобы загрузить своё одним запросом.
+     * fn(array<string, array<int, int>> $targets) — тип записи => номера
+     */
+    public static function onFeedRender(callable $handler): void
+    {
+        static::$onFeedRender[] = $handler;
     }
 
     /**

@@ -47,6 +47,10 @@
                 @endif
             @endif
 
+            @if (! $comment->deleted_at)
+                @hook('postEnd', $comment)
+            @endif
+
             {{-- Действия --}}
             <div class="comment-actions d-flex align-items-center flex-wrap">
                 @if (! $comment->deleted_at)

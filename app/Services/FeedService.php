@@ -234,12 +234,41 @@ class FeedService
     }
 
     /**
+     * Записи порции, за которые идёт голосование: тип => номера
+     *
+     * @param Collection<int, Model> $posts
+     *
+     * @return array<string, array<int, int>>
+     */
+    private static function pollTargets(Collection $posts): array
+    {
+        $targets = [];
+
+        foreach ($posts as $post) {
+            // Голосование может быть привязано к связанной записи (тема -> последний пост)
+            [$type, $id] = self::pollTarget($post);
+
+            if ($id) {
+                $targets[$type][] = $id;
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
      * Рендер элементов ленты с изоляцией
      *
      * @param Collection<int, Model> $items
      */
     public function render(Collection $items): Collection
     {
+        $targets = self::pollTargets($items);
+
+        foreach (Registry::$onFeedRender as $handler) {
+            $handler($targets);
+        }
+
         $polls = $this->loadPolls($items);
         $allowDownload = $this->user || setting('down_guest_download');
 
@@ -296,16 +325,7 @@ class FeedService
             return [];
         }
 
-        $pairs = [];
-
-        foreach ($posts as $post) {
-            // Голосование может быть привязано к связанной записи (тема -> последний пост)
-            [$type, $id] = self::pollTarget($post);
-
-            if ($id) {
-                $pairs[$type][] = $id;
-            }
-        }
+        $pairs = self::pollTargets($posts);
 
         if (empty($pairs)) {
             return [];
