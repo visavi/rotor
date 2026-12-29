@@ -11,6 +11,7 @@ use App\Support\Registry;
 use App\Traits\FileableTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -200,13 +201,16 @@ class FeedService
     }
 
     /**
-     * Проставляет записям голос текущего пользователя (атрибут user_vote)
+     * Проставляет записям свежий рейтинг и голос текущего пользователя (атрибут user_vote)
      *
      * @param Collection<int, Model> $items
      */
     public function applyVotes(Collection $items): void
     {
-        $polls = $this->loadPolls(self::pollTargets($items));
+        $targets = self::pollTargets($items);
+        $this->refreshRatings($items, $targets);
+
+        $polls = $this->loadPolls($targets);
 
         foreach ($items as $post) {
             [$type, $id] = self::pollTarget($post);
@@ -265,6 +269,7 @@ class FeedService
     {
         $targets = self::pollTargets($items);
         Registry::announcePosts($targets);
+        $this->refreshRatings($items, $targets);
 
         $polls = $this->loadPolls($targets);
         $allowDownload = $this->user || setting('down_guest_download');
@@ -311,6 +316,54 @@ class FeedService
         }
 
         return $idQuery->select($idQuery->getModel()->getQualifiedKeyName());
+    }
+
+    /**
+     * Обновляет рейтинг записей, взятых из кеша
+     *
+     * Голос кеш ленты не сбрасывает: стрелка показывала бы новый голос,
+     * а число — старое. Один запрос по первичным ключам на все типы сразу
+     *
+     * @param Collection<int, Model>         $items
+     * @param array<string, array<int, int>> $targets тип записи => номера
+     */
+    private function refreshRatings(Collection $items, array $targets): void
+    {
+        $query = null;
+
+        // Только типы с голосованием: у остальных колонки rating может не быть
+        foreach (array_intersect_key($targets, array_flip(RatingService::types())) as $type => $ids) {
+            /** @var class-string<Model> $class */
+            $class = Relation::getMorphedModel($type);
+
+            $part = $class::query()
+                ->withoutGlobalScopes()
+                ->toBase()
+                ->selectRaw('? AS type, id, rating', [$type])
+                ->whereIn('id', $ids);
+
+            $query = $query ? $query->unionAll($part) : $part;
+        }
+
+        if (! $query) {
+            return;
+        }
+
+        $ratings = [];
+        foreach ($query->get() as $row) {
+            $ratings[$row->type][$row->id] = $row->rating;
+        }
+
+        foreach ($items as $post) {
+            // Рейтинг выводится у носителя контента: у темы форума это последнее сообщение
+            $source = self::typeConfig($post->getMorphClass())['source'] ?? null;
+            $model = $source ? $source($post) : $post;
+            $rating = $model ? $ratings[$model->getMorphClass()][(int) $model->getKey()] ?? null : null;
+
+            if ($rating !== null) {
+                $model->setAttribute('rating', $rating)->syncOriginalAttribute('rating');
+            }
+        }
     }
 
     /**
