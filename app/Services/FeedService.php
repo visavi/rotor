@@ -206,7 +206,7 @@ class FeedService
      */
     public function applyVotes(Collection $items): void
     {
-        $polls = $this->loadPolls($items);
+        $polls = $this->loadPolls(self::pollTargets($items));
 
         foreach ($items as $post) {
             [$type, $id] = self::pollTarget($post);
@@ -264,12 +264,9 @@ class FeedService
     public function render(Collection $items): Collection
     {
         $targets = self::pollTargets($items);
+        Registry::announcePosts($targets);
 
-        foreach (Registry::$onFeedRender as $handler) {
-            $handler($targets);
-        }
-
-        $polls = $this->loadPolls($items);
+        $polls = $this->loadPolls($targets);
         $allowDownload = $this->user || setting('down_guest_download');
 
         return $items
@@ -317,15 +314,15 @@ class FeedService
     }
 
     /**
-     * Load polls
+     * Голоса текущего пользователя за записи
+     *
+     * @param array<string, array<int, int>> $pairs тип записи => номера
      */
-    private function loadPolls(Collection $posts): array
+    private function loadPolls(array $pairs): array
     {
         if (! $this->user) {
             return [];
         }
-
-        $pairs = self::pollTargets($posts);
 
         if (empty($pairs)) {
             return [];

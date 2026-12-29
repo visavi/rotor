@@ -39,7 +39,7 @@ class Registry
     public static array $onSendMessage = [];
     public static array $onSaveStatistic = [];
     public static array $onAdminLog = [];
-    public static array $onFeedRender = [];
+    public static array $onPostsRender = [];
 
     /**
      * Очищает реестр
@@ -296,15 +296,29 @@ class Registry
     }
 
     /**
-     * Регистрирует обработчик порции ленты перед выводом
+     * Регистрирует обработчик записей, которые сейчас будут выведены
      *
-     * Записи ленты приходят из кеша, событие retrieved на них не срабатывает:
-     * здесь модуль получает их номера, чтобы загрузить своё одним запросом.
-     * fn(array<string, array<int, int>> $targets) — тип записи => номера
+     * Записи из кеша приходят без события retrieved: здесь модуль получает
+     * их номера, чтобы загрузить своё для всего списка одним запросом.
+     * fn(array<string, array<int, int>> $posts) — тип записи => номера
      */
-    public static function onFeedRender(callable $handler): void
+    public static function onPostsRender(callable $handler): void
     {
-        static::$onFeedRender[] = $handler;
+        static::$onPostsRender[] = $handler;
+    }
+
+    /**
+     * Сообщает модулям, какие записи сейчас будут выведены
+     *
+     * Зовёт тот, кто выводит записи из своего кеша: лента, блоки главной
+     *
+     * @param array<string, array<int, int>> $posts тип записи => номера
+     */
+    public static function announcePosts(array $posts): void
+    {
+        foreach (static::$onPostsRender as $handler) {
+            $handler($posts);
+        }
     }
 
     /**
