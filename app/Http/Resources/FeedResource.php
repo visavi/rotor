@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Http\Resources\Concerns\ResolvesAttachments;
+use App\Services\AdultService;
 use App\Services\FeedService;
 use App\Services\RatingService;
 use App\Support\Registry;
@@ -31,6 +32,8 @@ class FeedResource extends JsonResource
         [$voteType, $voteId] = FeedService::pollTarget($post);
         $canVote = in_array($voteType, RatingService::types(), true) && $voteId;
 
+        $hidden = AdultService::hides($source);
+
         return array_merge([
             'type'    => $type,
             'id'      => $post->getKey(),
@@ -39,8 +42,11 @@ class FeedResource extends JsonResource
             // Ссылку и путь до раздела знает сама запись, лента их не конфигурирует
             'url'         => method_exists($post, 'getViewUrl') ? $post->getViewUrl() : null,
             'breadcrumbs' => method_exists($post, 'getBreadcrumbs') ? $post->getBreadcrumbs() : [],
-            'text'        => $source?->getAttribute('text') ? absolutizeUrls($source->text) : null,
-            'rating'      => $source?->getAttribute('rating'),
+            'text'        => ! $hidden && $source?->getAttribute('text') ? absolutizeUrls($source->text) : null,
+            // Запись 18+; adult_hidden — содержимое скрыто, пока возраст не подтверждён
+            'adult'        => AdultService::marked($source),
+            'adult_hidden' => $hidden,
+            'rating'       => $source?->getAttribute('rating'),
             // Цель голосования и голос текущего пользователя ('+', '-' или null)
             'vote' => $canVote ? [
                 'type'  => $voteType,
@@ -51,8 +57,8 @@ class FeedResource extends JsonResource
             'comments_count' => $post->getAttribute('count_comments') ?? $post->getAttribute('count_posts'),
             'user'           => $source?->user ? AuthorResource::make($source->user) : null,
             // Медиа идут в галерею, остальные вложения — списком, как в вёрстке сайта
-            'media' => FileResource::collection($this->resolveMedia($source)),
-            'files' => FileResource::collection($this->resolveFiles($source)),
+            'media' => FileResource::collection($hidden ? collect() : $this->resolveMedia($source)),
+            'files' => FileResource::collection($hidden ? collect() : $this->resolveFiles($source)),
             // Время события, как в вёрстке: у темы — время последнего сообщения
             'created_at' => dateFixed(($source ?? $post)->created_at, 'c', true),
         ], isset($config['api']) ? ($config['api'])($post) : []);

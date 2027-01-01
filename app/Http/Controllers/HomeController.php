@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Ban;
 use App\Models\Error;
+use App\Services\AdultService;
 use App\Services\CaptchaService;
 use App\Services\FeedService;
 use App\Services\SearchService;
@@ -83,6 +84,20 @@ class HomeController extends Controller
         }
 
         return view('search/index', compact('posts', 'types', 'type', 'sort', 'query'));
+    }
+
+    /**
+     * Подтверждение возраста для контента 18+
+     */
+    public function adult(): RedirectResponse
+    {
+        if (! AdultService::canConfirm()) {
+            return redirect()->back()->withErrors(__('main.adult_denied'));
+        }
+
+        AdultService::confirm();
+
+        return redirect()->back();
     }
 
     /**

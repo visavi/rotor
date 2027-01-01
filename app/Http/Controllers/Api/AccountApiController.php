@@ -51,6 +51,7 @@ class AccountApiController extends Controller
                 'notify_mention' => (bool) $user->notify_mention,
                 'notify_reply'   => (bool) $user->notify_reply,
                 'notify_comment' => (bool) $user->notify_comment,
+                'adult'          => (bool) $user->adult_at,
                 'subscribe'      => (bool) $user->subscribe,
             ],
             // Списки зависят от установленных тем и языков, клиенту их взять больше негде

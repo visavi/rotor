@@ -78,6 +78,7 @@ use InvalidArgumentException;
  * @property string|null          $confirm_token
  * @property CarbonImmutable|null $timeban
  * @property CarbonImmutable|null $timebonus
+ * @property CarbonImmutable|null $adult_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable      $created_at
  * @property-read Collection<Dialogue> $dialogues
@@ -202,6 +203,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
             'updated_at' => 'datetime',
             'timeban'    => 'datetime',
             'timebonus'  => 'datetime',
+            'adult_at'   => 'datetime',
         ];
     }
 

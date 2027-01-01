@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Search;
 use App\Models\User;
+use App\Services\AdultService;
 use App\Services\SearchService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class SearchResource extends JsonResource
     public function toArray(Request $request): array
     {
         $relate = $this->relate;
+        $hidden = AdultService::hides($relate);
 
         return [
             'type'    => $this->relate_type,
@@ -30,7 +32,10 @@ class SearchResource extends JsonResource
             // Запись могли удалить, индекс чистится обработчиком модели, но не при удалении пачкой
             'url'         => $this->resolveUrl($relate),
             'breadcrumbs' => $relate && method_exists($relate, 'getBreadcrumbs') ? $relate->getBreadcrumbs() : [],
-            'text'        => $relate?->getAttribute('text') ? absolutizeUrls($relate->getAttribute('text')) : null,
+            'text'        => ! $hidden && $relate?->getAttribute('text') ? absolutizeUrls($relate->getAttribute('text')) : null,
+            // Запись 18+; adult_hidden — содержимое скрыто, пока возраст не подтверждён
+            'adult'        => AdultService::marked($relate),
+            'adult_hidden' => $hidden,
             // У пользователя автор и есть сама найденная запись
             'user'       => $this->resolveUser($relate),
             'created_at' => dateFixed($this->created_at, 'c', true),

@@ -117,6 +117,9 @@ return [
     'notify_reply_hint'   => 'Private message when someone replies to your comment',
     'notify_mention'      => 'Notify about mentions',
     'notify_mention_hint' => 'Private message when you are mentioned in a text',
+    'content'             => 'Content',
+    'adult_show'          => 'I am 18 or older, show 18+ content',
+    'adult_show_hint'     => 'Posts marked 18+ open without asking about age',
 
     'last_registered'  => 'List of last registered',
     'registered'       => 'Registered',

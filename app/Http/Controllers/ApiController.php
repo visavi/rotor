@@ -16,6 +16,7 @@ use App\Models\Dialogue;
 use App\Models\Flood;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\AdultService;
 use App\Services\ApiSpecService;
 use App\Services\CaptchaService;
 use App\Services\CommentService;
@@ -445,6 +446,7 @@ class ApiController extends Controller
                 'score_name'        => setting('scorename'),
                 'site_closed'       => (bool) setting('closedsite'),
                 'registration_open' => (bool) setting('openreg'),
+                'adult_content'     => AdultService::mode(),
             ],
             'upload' => [
                 'max_files'     => setting('maxfiles'),

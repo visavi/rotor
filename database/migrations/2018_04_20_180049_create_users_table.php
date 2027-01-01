@@ -46,6 +46,8 @@ return new class extends Migration {
                 $table->string('subscribe', 32)->nullable();
                 $table->string('confirm_token', 100)->nullable();
                 $table->rememberToken();
+                // Когда подтвердил, что ему есть 18, null — не подтверждал
+                $table->dateTime('adult_at')->nullable();
                 $table->dateTime('updated_at')->nullable();
                 $table->dateTime('created_at')->nullable();
 

@@ -129,6 +129,22 @@ $notifications = [
             @endforeach
         </div>
 
+        @if (\App\Services\AdultService::enabled())
+            <div class="section-form mb-3 shadow">
+                <div class="section-title"><i class="fas fa-eye"></i> {{ __('users.content') }}</div>
+
+                <div class="form-check form-switch mb-2{{ hasError('adult') }}">
+                    <input type="hidden" value="0" name="adult">
+                    <input type="checkbox" class="form-check-input" value="1" name="adult" id="adult"{{ old('adult', $user->adult_at) ? ' checked' : '' }}{{ \App\Services\AdultService::canConfirm() ? '' : ' disabled' }}>
+                    <label class="form-check-label" for="adult">
+                        {{ __('users.adult_show') }}
+                        <i class="fas fa-circle-question text-muted" data-bs-toggle="tooltip" title="{{ __('users.adult_show_hint') }}"></i>
+                    </label>
+                </div>
+                <div class="invalid-feedback">{{ textError('adult') }}</div>
+            </div>
+        @endif
+
         {{-- Настройки модулей: поля сохраняет Registry::onSettingsValidate/onSettingsSave --}}
         @hook('settingsFields', $user)
 

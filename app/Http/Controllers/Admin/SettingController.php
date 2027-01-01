@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\SettingRequest;
 use App\Models\Setting;
+use App\Services\AdultService;
 use App\Services\UserService;
 use App\Support\Registry;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,12 @@ class SettingController extends AdminController
             UserService::EMAIL_CONFIRM  => __('settings.email_mode_confirm'),
         ];
 
+        $adultModes = [
+            AdultService::DISABLED => __('main.disable'),
+            AdultService::ALL      => __('settings.adult_all'),
+            AdultService::USERS    => __('settings.adult_users'),
+        ];
+
         $slugs = [
             '%id%'             => 'id',
             '%id%-%slug%'      => 'id-slug',
@@ -62,7 +69,7 @@ class SettingController extends AdminController
             $homepages[$current] = __('settings.homepage_unavailable', ['name' => $current]);
         }
 
-        return view('admin/settings/index', compact('settings', 'act', 'statsite', 'protects', 'slugs', 'emailModes', 'homepages'));
+        return view('admin/settings/index', compact('settings', 'act', 'statsite', 'protects', 'slugs', 'emailModes', 'adultModes', 'homepages'));
     }
 
     /**

@@ -757,6 +757,14 @@
                         ],
                         "description": "HTML текста записи"
                     },
+                    "adult": {
+                        "type": "boolean",
+                        "description": "Запись с отметкой 18+. Если 18+ выключен на сайте — всегда false"
+                    },
+                    "adult_hidden": {
+                        "type": "boolean",
+                        "description": "Содержимое скрыто: возраст не подтверждён. Текста и вложений в ответе нет"
+                    },
                     "user": {
                         "oneOf": [
                             {
@@ -825,6 +833,14 @@
                             "null"
                         ],
                         "description": "HTML текста записи"
+                    },
+                    "adult": {
+                        "type": "boolean",
+                        "description": "Запись с отметкой 18+. Если 18+ выключен на сайте — всегда false"
+                    },
+                    "adult_hidden": {
+                        "type": "boolean",
+                        "description": "Содержимое скрыто: возраст не подтверждён. Текста и вложений в ответе нет"
                     },
                     "rating": {
                         "type": [
@@ -2302,6 +2318,15 @@
                                                 "registration_open": {
                                                     "type": "boolean",
                                                     "description": "Регистрация открыта"
+                                                },
+                                                "adult_content": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "disabled",
+                                                        "all",
+                                                        "users"
+                                                    ],
+                                                    "description": "Контент 18+: выключен, всем после подтверждения возраста, только вошедшим"
                                                 }
                                             }
                                         },
@@ -2606,6 +2631,10 @@
                                                 "notify_comment": {
                                                     "type": "boolean"
                                                 },
+                                                "adult": {
+                                                    "type": "boolean",
+                                                    "description": "Подтвердил, что ему есть 18 лет"
+                                                },
                                                 "subscribe": {
                                                     "type": "boolean",
                                                     "description": "Подписка на рассылку"
@@ -2678,6 +2707,10 @@
                                     },
                                     "notify_comment": {
                                         "type": "boolean"
+                                    },
+                                    "adult": {
+                                        "type": "boolean",
+                                        "description": "Подтверждение, что пользователю есть 18 лет. Без поля подтверждение не меняется; отказ, если 18+ выключен на сайте или в анкете возраст меньше 18"
                                     },
                                     "subscribe": {
                                         "type": "boolean"

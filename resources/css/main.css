@@ -1641,6 +1641,38 @@ a.profile-stat:hover {
     --short-view-max: 180px;
 }
 
+/* Заглушка 18+: имитация размытой картинки. Сама картинка в страницу не попадает,
+   размытую через filter открыли бы из кода. media — на месте снимка или видео */
+.adult-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    margin: .5rem 0;
+    padding: 1.25rem 1rem;
+    border-radius: var(--bs-border-radius);
+    color: #fff;
+    text-align: center;
+    background:
+        radial-gradient(circle at 20% 25%, rgba(196, 122, 92, .75), transparent 45%),
+        radial-gradient(circle at 80% 20%, rgba(92, 116, 168, .75), transparent 45%),
+        radial-gradient(circle at 65% 85%, rgba(140, 84, 120, .75), transparent 50%),
+        radial-gradient(circle at 15% 90%, rgba(70, 110, 104, .7), transparent 45%),
+        #33343c;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+
+.adult-cover .btn {
+    text-shadow: none;
+}
+
+.adult-cover-media {
+    max-width: var(--media-max-width);
+    min-height: 300px;
+    margin: 0 0 1rem;
+}
+
 /* Диалог: входящие слева, свои справа */
 .talk-row {
     display: flex;

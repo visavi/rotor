@@ -136,5 +136,18 @@
         <div class="form-text">{{ __('settings.registration_email_mode_hint') }}</div>
     </div>
 
+    <?php $inputAdult = old('sets.adult_content', $settings['adult_content'] ?? 'disabled'); ?>
+
+    <div class="mb-3{{ hasError('sets.adult_content') }}">
+        <label for="adult_content" class="form-label">{{ __('settings.adult_content') }}:</label>
+        <select class="form-select" id="adult_content" name="sets[adult_content]">
+            @foreach ($adultModes as $key => $title)
+                <option value="{{ $key }}"{{ $key === $inputAdult ? ' selected' : '' }}>{{ $title }}</option>
+            @endforeach
+        </select>
+        <div class="invalid-feedback">{{ textError('sets.adult_content') }}</div>
+        <div class="form-text">{{ __('settings.adult_content_hint') }}</div>
+    </div>
+
     <button class="btn btn-primary">{{ __('main.save') }}</button>
 </form>

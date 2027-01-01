@@ -92,7 +92,7 @@ class ModuleCheckTest extends TestCase
         $this->assertContains('App\Rules\TextLengthRule', $classes);
 
         foreach ($classes as $class) {
-            $this->assertTrue(class_exists($class), 'В инструкции класс, которого нет: ' . $class);
+            $this->assertTrue(class_exists($class) || trait_exists($class), 'В инструкции класс, которого нет: ' . $class);
         }
 
         $methods = $this->mentions('/\$user->(\w+)\(/', $guide);

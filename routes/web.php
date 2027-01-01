@@ -44,6 +44,7 @@ Route::controller(HomeController::class)
         Route::get('/search', 'search')->name('search');
         Route::get('/captcha', 'captcha')->name('captcha');
         Route::post('/language/{lang}', 'language')->where('lang', '[a-z]+')->name('language');
+        Route::post('/adult', 'adult')->name('adult');
         Route::match(['get', 'post'], '/ipban', 'ipban')->name('ipban')
             ->withoutMiddleware('web');
 
