@@ -1,7 +1,7 @@
-{{-- Заглушка вместо содержимого 18+, media — высокая, на месте картинки или видео --}}
+{{-- Заглушка вместо содержимого 18+, шириной как картинки и видео --}}
 @use('App\Services\AdultService')
 
-<div class="adult-cover{{ ($media ?? false) ? ' adult-cover-media' : '' }}">
+<div class="adult-cover">
     <i class="fas fa-eye-slash fa-2x"></i>
 
     @if (AdultService::canConfirm())

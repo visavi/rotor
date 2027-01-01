@@ -1636,20 +1636,23 @@ a.profile-stat:hover {
     margin-bottom: 1rem;
 }
 
-/* Результаты поиска: превью короче, чем в ленте — на странице их много */
-.search-results .section-content.short-view {
+/* Результаты поиска: превью короче, чем в ленте — на странице их много.
+   Заглушка 18+ выше этого предела: обрезка срезала бы её кнопку */
+.search-results .section-content.short-view:not(:has(.adult-cover)) {
     --short-view-max: 180px;
 }
 
 /* Заглушка 18+: имитация размытой картинки. Сама картинка в страницу не попадает,
-   размытую через filter открыли бы из кода. media — на месте снимка или видео */
+   размытую через filter открыли бы из кода */
 .adult-cover {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: .75rem;
-    margin: .5rem 0;
+    max-width: var(--media-max-width);
+    min-height: 300px;
+    margin: 0 0 1rem;
     padding: 1.25rem 1rem;
     border-radius: var(--bs-border-radius);
     color: #fff;
@@ -1665,12 +1668,6 @@ a.profile-stat:hover {
 
 .adult-cover .btn {
     text-shadow: none;
-}
-
-.adult-cover-media {
-    max-width: var(--media-max-width);
-    min-height: 300px;
-    margin: 0 0 1rem;
 }
 
 /* Диалог: входящие слева, свои справа */
