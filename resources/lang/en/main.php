@@ -262,7 +262,6 @@ return [
     'adult_minor'                => 'Available from the age of 18',
     'adult_denied'               => '18+ content is not available to you!',
     'adult_field_hint'           => 'Check if the material is not for children: only those who confirmed their age will see it',
-    'adult_locked'               => 'Only the administration can remove this mark',
     'page_only_owner'            => 'Only the owner has access to the page!',
     'page_only_admins'           => 'Only administrators have access to the page!',
     'deleted_only_admins'        => 'Only administrators can delete entries!',

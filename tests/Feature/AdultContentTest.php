@@ -108,22 +108,15 @@ class AdultContentTest extends TestCase
         $this->assertStringContainsString('"adult":true', (string) $response->getContent());
     }
 
-    public function testOnlyStaffRemovesMark(): void
+    public function testMarkIsTakenFromFormWhenEnabled(): void
     {
         $mark = new Request(['adult' => 1]);
-        $unmark = new Request(['adult' => 0]);
 
-        $this->actingAs(User::factory()->create());
         $this->assertSame(['adult' => true], AdultService::field($mark));
-        $this->assertSame(['adult' => false], AdultService::field($unmark));
-        $this->assertSame([], AdultService::field($unmark, true));
-        $this->assertSame([], AdultService::field(new Request(), true));
-
-        $this->actingAs(User::factory()->create(['level' => User::EDITOR]));
-        $this->assertSame(['adult' => false], AdultService::field($unmark, true));
+        $this->assertSame(['adult' => false], AdultService::field(new Request(['adult' => 0])));
+        $this->assertSame([], AdultService::field(new Request()));
 
         $this->overrideSetting('adult_content', AdultService::DISABLED);
-        $this->assertSame([], AdultService::field($unmark, true));
         $this->assertSame([], AdultService::field($mark));
     }
 

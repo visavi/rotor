@@ -406,7 +406,7 @@ return [
 | Редактор текста | `<textarea class="form-control tiptap">`, правило `new App\Rules\TextLengthRule(5, 5000)`, каст `App\Casts\HtmlCast` |
 | Заголовок и короткий текст | каст `App\Casts\TextCast` |
 | Списать деньги пользователя | `$user->chargeMoney($сумма)`, вернёт `false`, если не хватает |
-| Отметка 18+ | колонка `adult` (`boolean`), трейт `App\Traits\AdultTrait`, в форме `@include('app/_adult_field', ['model' => $note])`, при сохранении `App\Services\AdultService::field($request, $note->adult)`; если `$note->isAdultHidden()`, вместо содержимого `@include('app/_adult')`, а на месте картинки — `@include('app/_adult', ['media' => true])` |
+| Отметка 18+ | колонка `adult` (`boolean`), трейт `App\Traits\AdultTrait`, в форме `@include('app/_adult_field', ['model' => $note])`, при сохранении `App\Services\AdultService::field($request)`; если `$note->isAdultHidden()`, вместо содержимого `@include('app/_adult')`, а на месте картинки — `@include('app/_adult', ['media' => true])` |
 | Подтверждение действия | `data-confirm="Вопрос?"` на форме или кнопке |
 | Свой скрипт | `@push('scripts')`, без `onclick="функция()"` |
 | Оформление | классы Bootstrap 5, иконки Font Awesome |

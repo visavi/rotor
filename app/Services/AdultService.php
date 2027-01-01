@@ -126,23 +126,12 @@ class AdultService
     }
 
     /**
-     * Отметка из формы для сохранения: пусто, если поле не пришло или менять её нельзя
-     *
-     * Снять отметку с записи может только администрация: иначе автор убрал бы
-     * и ту, что поставил модератор
-     *
-     * @param bool $marked отмечена ли запись сейчас
+     * Отметка из формы для сохранения: пусто, если 18+ выключен или поле не пришло
      *
      * @return array{adult?: bool}
      */
-    public static function field(Request $request, bool $marked = false): array
+    public static function field(Request $request): array
     {
-        if (! self::enabled() || ! $request->has('adult')) {
-            return [];
-        }
-
-        $adult = $request->boolean('adult');
-
-        return $adult || ! $marked || isAdmin() ? ['adult' => $adult] : [];
+        return self::enabled() && $request->has('adult') ? ['adult' => $request->boolean('adult')] : [];
     }
 }
