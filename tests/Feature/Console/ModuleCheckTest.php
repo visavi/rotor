@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Console;
 
+use App\Models\User;
 use App\Services\ModuleCheckService;
+use App\Support\Registry;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -78,16 +82,61 @@ class ModuleCheckTest extends TestCase
     }
 
     /**
-     * Всё, что инструкция называет готовым, есть в ядре
+     * Всё, что инструкция называет готовым, есть в ядре: после переименования её нужно поправить
      */
-    public function testGuideMentionsExistingHooksAndFunctions(): void
+    public function testGuideMentionsExistingCode(): void
     {
         $guide = File::get(resource_path('ai/modules.md'));
 
-        foreach (['setting', 'dateFixed', 'hasError', 'textError', 'renderHtml', 'showError'] as $function) {
-            $this->assertStringContainsString($function . '(', $guide);
-            $this->assertTrue(function_exists($function), $function);
+        $classes = $this->mentions('/\b(App(?:\\\\\w+)+)/', $guide);
+        $this->assertContains('App\Rules\TextLengthRule', $classes);
+
+        foreach ($classes as $class) {
+            $this->assertTrue(class_exists($class), 'В инструкции класс, которого нет: ' . $class);
         }
+
+        $methods = $this->mentions('/\$user->(\w+)\(/', $guide);
+        $this->assertContains('chargeMoney', $methods);
+
+        foreach ($methods as $method) {
+            $this->assertTrue(method_exists(User::class, $method), 'В инструкции метод User, которого нет: ' . $method);
+        }
+
+        $registry = $this->mentions('/`(\w+)`/', str($guide)->betweenFirst('подключает поведение:', '. ')->value());
+        $this->assertContains('onDeleteUser', $registry);
+
+        foreach ($registry as $method) {
+            $this->assertTrue(method_exists(Registry::class, $method), 'В инструкции метод Registry, которого нет: ' . $method);
+        }
+
+        // Функции из таблицы: имя в начале `кода`, не метод и не класс
+        $table = str($guide)->betweenFirst('## Что брать из ядра', '## ')->value();
+        $functions = $this->mentions('/`([a-z]\w*)\(/', $table);
+        $this->assertContains('dateFixed', $functions);
+
+        foreach ($functions as $function) {
+            $this->assertTrue(function_exists($function), 'В инструкции функция, которой нет: ' . $function);
+        }
+
+        $this->app->make(HttpKernel::class);
+        $middleware = $this->mentions('/\b(check\.\w+)/', $guide);
+        $this->assertContains('check.user', $middleware);
+
+        foreach ($middleware as $alias) {
+            $this->assertArrayHasKey($alias, app('router')->getMiddleware(), 'В инструкции middleware, которого нет');
+        }
+
+        $commands = $this->mentions('/php artisan ([\w:]+)/', $guide);
+        $this->assertContains('module:check', $commands);
+
+        foreach ($commands as $command) {
+            $this->assertArrayHasKey($command, Artisan::all(), 'В инструкции команда, которой нет');
+        }
+    }
+
+    public function testGuideMentionsExistingHooks(): void
+    {
+        $guide = File::get(resource_path('ai/modules.md'));
 
         $table = str($guide)->betweenFirst('## Частые точки подключения', '`Registry`');
         preg_match_all('/`(\w+)`(?=[^|]*\|[^|]+\|$)/m', $table, $hooks);
@@ -240,6 +289,16 @@ class ModuleCheckTest extends TestCase
     private function check(): array
     {
         return app(ModuleCheckService::class)->check(self::MODULE);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function mentions(string $pattern, string $text): array
+    {
+        preg_match_all($pattern, $text, $matches);
+
+        return array_values(array_unique($matches[1]));
     }
 
     private function messages(string $module): string
