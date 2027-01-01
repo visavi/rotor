@@ -1,66 +1,23 @@
-import { Editor, Extension, Node, mergeAttributes } from '@tiptap/core'
+import { Editor, Node, mergeAttributes } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Link } from '@tiptap/extension-link'
 import { TextAlign } from '@tiptap/extension-text-align'
-import { TextStyle, FontSize } from '@tiptap/extension-text-style'
-import { Color } from '@tiptap/extension-color'
+import { BackgroundColor, Color, FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { Image } from '@tiptap/extension-image'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { CharacterCount } from '@tiptap/extension-character-count'
 import { Mention } from '@tiptap/extension-mention'
-import FileHandler from '@tiptap/extension-file-handler'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { Selection, TextSelection } from '@tiptap/pm/state'
 import { __ } from './translate.js'
 import { notyf } from './globals.js'
-import { csrfToken } from './ajax.js'
-import { placeMedia, renderFile, renderFileInPool, renderPending, takeAllowed } from './attachments.js'
+import { pastedFiles, placeMedia, uploadFiles } from './attachments.js'
 
 // Ссылка: inclusive=false чтобы пробел после ссылки не входил в неё
 const CustomLink = Link.extend({
     inclusive() { return false },
 })
 
-// Перенос строки (Shift-Enter) дефолтным hardBreak не прокручивает контейнер,
-// из-за чего курсор уходит за нижнюю границу. Переопределяем со scrollIntoView.
-const HardBreakScroll = Extension.create({
-    name: 'hardBreakScroll',
-    priority: 1000,
-    addKeyboardShortcuts() {
-        const setHardBreak = () => this.editor.chain().setHardBreak().scrollIntoView().run()
-        return {
-            'Shift-Enter': setHardBreak,
-            'Mod-Enter': setHardBreak,
-        }
-    },
-})
-
-const BackgroundColor = Extension.create({
-    name: 'backgroundColor',
-    addOptions() { return { types: ['textStyle'] } },
-    addGlobalAttributes() {
-        return [{
-            types: this.options.types,
-            attributes: {
-                backgroundColor: {
-                    default: null,
-                    parseHTML: el => el.style.backgroundColor || null,
-                    renderHTML: attrs => attrs.backgroundColor
-                        ? { style: `background-color: ${attrs.backgroundColor}` }
-                        : {},
-                },
-            },
-        }]
-    },
-    addCommands() {
-        return {
-            setHighlight: ({ color }) => ({ chain }) =>
-                chain().setMark('textStyle', { backgroundColor: color }).run(),
-            unsetHighlight: () => ({ chain }) =>
-                chain().setMark('textStyle', { backgroundColor: null }).removeEmptyTextStyle().run(),
-        }
-    },
-})
 // ─── Blockquote ───────────────────────────────────────────────────────────────
 
 const Blockquote = Node.create({
@@ -944,7 +901,7 @@ const suggestion = {
     },
 }
 
-function buildToolbar(editor, textarea, uploadImagesFn) {
+function buildToolbar(editor, textarea, uploadToEditor) {
     const bar = document.createElement('div')
     bar.className = 'tiptap-toolbar'
 
@@ -963,7 +920,12 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
         bar.appendChild(el)
     }
 
-    function dropdown(el) { bar.appendChild(el) }
+    // Меню; кнопка подсвечена, пока getActive() — истина
+    function dropdown(icon, title, items, getActive, extraClass = '') {
+        const el = makeDropdown(icon, title, items, extraClass)
+        activeButtons.push({ el: el._dropdownBtn, getActive })
+        bar.appendChild(el)
+    }
 
     btn('fa-bold',          __('editor.bold'),      () => editor.chain().focus().toggleBold().run(),      () => editor.isActive('bold'))
     btn('fa-italic',        __('editor.italic'),    () => editor.chain().focus().toggleItalic().run(),    () => editor.isActive('italic'))
@@ -995,9 +957,8 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
         reset.title = resetTitle
         reset.addEventListener('mousedown', e => { e.preventDefault(); unset() })
 
-        const dd = makeDropdown(icon, title, [...swatches, custom, reset], 'tiptap-colors-menu')
-        dropdown(dd)
-        activeButtons.push({ el: dd._dropdownBtn, getActive: () => !!editor.getAttributes('textStyle')[attr] })
+        dropdown(icon, title, [...swatches, custom, reset],
+            () => !!editor.getAttributes('textStyle')[attr], 'tiptap-colors-menu')
     }
 
     colorDropdown({
@@ -1010,8 +971,8 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
     colorDropdown({
         icon: 'fa-fill-drip', title: __('editor.bg_color'), colors: BG_COLORS,
         customTitle: __('editor.custom_bg'), resetTitle: __('editor.reset_bg'), attr: 'backgroundColor',
-        set: color => editor.chain().focus().setHighlight({ color }).run(),
-        unset: () => editor.chain().focus().unsetHighlight().run(),
+        set: color => editor.chain().focus().setBackgroundColor(color).run(),
+        unset: () => editor.chain().focus().unsetBackgroundColor().run(),
     })
 
     const sizeItems = SIZES.map(({ label, value }) => {
@@ -1026,31 +987,23 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
         })
         return el
     })
-    const sizeDd = makeDropdown('fa-font', __('editor.font_size'), sizeItems)
-    dropdown(sizeDd)
-    activeButtons.push({ el: sizeDd._dropdownBtn, getActive: () => !!editor.getAttributes('textStyle').fontSize })
+    dropdown('fa-font', __('editor.font_size'), sizeItems, () => !!editor.getAttributes('textStyle').fontSize)
     sep()
 
     const listItems = [
         { icon: 'fa-list-ul', title: __('editor.bullet_list'),  action: () => { prepareBlockSelection(editor); editor.chain().focus().toggleBulletList().run()  } },
         { icon: 'fa-list-ol', title: __('editor.ordered_list'), action: () => { prepareBlockSelection(editor); editor.chain().focus().toggleOrderedList().run() } },
     ].map(({ icon, title, action }) => menuItem(icon, title, action))
-    const listDd = makeDropdown('fa-list-ul', __('editor.lists'), listItems)
-    dropdown(listDd)
-    activeButtons.push({ el: listDd._dropdownBtn, getActive: () =>
-        editor.isActive('bulletList') || editor.isActive('orderedList')
-    })
+    dropdown('fa-list-ul', __('editor.lists'), listItems,
+        () => editor.isActive('bulletList') || editor.isActive('orderedList'))
 
     const alignItems = [
         { icon: 'fa-align-left',   title: __('editor.align_left'),   align: 'left'   },
         { icon: 'fa-align-center', title: __('editor.align_center'), align: 'center' },
         { icon: 'fa-align-right',  title: __('editor.align_right'),  align: 'right'  },
     ].map(({ icon, title, align }) => menuItem(icon, title, () => editor.chain().focus().setTextAlign(align).run()))
-    const alignDd = makeDropdown('fa-align-left', __('editor.alignment'), alignItems)
-    dropdown(alignDd)
-    activeButtons.push({ el: alignDd._dropdownBtn, getActive: () =>
-        editor.isActive({ textAlign: 'center' }) || editor.isActive({ textAlign: 'right' })
-    })
+    dropdown('fa-align-left', __('editor.alignment'), alignItems,
+        () => editor.isActive({ textAlign: 'center' }) || editor.isActive({ textAlign: 'right' }))
 
     function makeMenuSep() {
         const el = document.createElement('hr')
@@ -1071,9 +1024,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
         makeMenuSep(),
         menuItem('fa-times-circle',   __('editor.table_delete'),         () => editor.chain().focus().deleteTable().run()),
     ]
-    const tableDd = makeDropdown('fa-table', __('editor.table'), tableMenuItems)
-    dropdown(tableDd)
-    activeButtons.push({ el: tableDd._dropdownBtn, getActive: () => editor.isActive('table') })
+    dropdown('fa-table', __('editor.table'), tableMenuItems, () => editor.isActive('table'))
     sep()
 
     btn('fa-link', __('editor.link'), () => promptLink(editor), () => editor.isActive('link'))
@@ -1111,7 +1062,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
             input.type = 'file'
             input.accept = 'image/*,video/*'
             input.multiple = true
-            input.onchange = () => uploadImagesFn(editor, input.files)
+            input.onchange = () => uploadToEditor(editor, input.files)
             input.click()
         })
     }
@@ -1180,7 +1131,7 @@ function buildToolbar(editor, textarea, uploadImagesFn) {
         () => editor.isActive('codeBlock'))
     sep()
 
-    dropdown(makeStickerPicker(editor))
+    bar.appendChild(makeStickerPicker(editor))
     sep()
 
     btn('fa-eraser', __('editor.clear_format'), () => clearFormat(editor))
@@ -1229,90 +1180,29 @@ function initEditor(textarea) {
     // Считаем редактор готовым только после полной настройки.
     let ready = false
 
-    // === Image Upload Helper ===
-    async function uploadImage(editor, file, pos, fail, pending) {
-        const failed = message => {
-            pending?.remove()
-            fail(message)
-            return null
-        }
+    const scope = textarea.closest('form') ?? document
+    const { relateType } = textarea.dataset
 
-        // Проверка типа файла
-        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
-            return failed(__('editor.upload_failed') + ': ' + __('editor.unsupported_format'))
-        }
+    // Без data-relate-type картинок в тексте нет (подпись к фото) — файл идёт только
+    // во вложения формы, а если их нет — грузить некуда
+    const uploadTarget = () => relateType
+        ? { type: relateType, id: textarea.dataset.relateId || 0 }
+        : scope.querySelector('input[type="file"][data-upload]')?.dataset
 
-        const formData = new FormData()
-        formData.append('file', file)
+    // Картинки и видео встают в текст: первый файл в pos (точку броска) или под курсор,
+    // следующие — сразу за предыдущим. Остальные файлы остаются во вложениях
+    function uploadToEditor(editor, files, pos = null) {
+        uploadFiles(scope, uploadTarget(), [...files], ({ type, path }) => {
+            if (!relateType || !['image', 'video'].includes(type)) return
 
-        const type = textarea.dataset.relateType || null
-        const id = textarea.dataset.relateId || 0
-        if (type) formData.append('type', type)
-        if (id) formData.append('id', id)
+            editor.chain().focus().insertContentAt(pos ?? editor.state.selection.from, { type, attrs: { src: path } }).run()
 
-        try {
-            const response = await fetch('/ajax/file/upload', {
-                method: 'POST',
-                body: formData,
-                headers: { 'X-CSRF-TOKEN': csrfToken }
+            // Путь у каждой загрузки свой, по нему узел и находится
+            editor.state.doc.descendants((node, at) => {
+                if (node.attrs.src === path) pos = at + node.nodeSize
             })
-
-            // Отказ nginx приходит страницей, а не json
-            if (response.status === 413) {
-                return failed(__('request_too_large'))
-            }
-
-            const data = await response.json()
-
-            if (data.success && data.path) {
-                const src = data.source || data.path
-                editor.chain().focus().insertContentAt(pos ?? editor.state.selection.from, {
-                    type: data.type === 'video' ? 'video' : 'image',
-                    attrs: { src },
-                }).run()
-
-                // Файл попадает и в список вложений под формой — на место своей заглушки
-                const scope = textarea.closest('form') ?? document
-                renderFile(scope, scope.querySelector('.js-files'), data, pending)
-                renderFileInPool(scope, data)
-
-                // Позиция сразу за вставленным — туда встанет следующий файл пачки.
-                // Путь у каждой загрузки свой, по нему узел и находится
-                let next = null
-                editor.state.doc.descendants((node, at) => {
-                    if (node.attrs?.src === src) next = at + node.nodeSize
-                })
-                return next
-            }
-
-            return failed(data.message || __('editor.upload_failed'))
-        } catch (error) {
-            return failed(__('editor.upload_error'))
-        }
+        })
     }
-
-    // Файлы уходят по очереди: сервер сверяет лимит maxfiles с уже загруженными,
-    // параллельные запросы проскочили бы проверку вместе. Первый встаёт в pos
-    // (точку броска) или под курсор, следующие — сразу за предыдущим.
-    // Одинаковая ошибка (лимит у оставшихся) — один раз
-    async function uploadImages(editor, files, pos = null) {
-        const shown = new Set()
-        const fail = message => {
-            if (!shown.has(message)) notyf.error(message)
-            shown.add(message)
-        }
-
-        // Заглушки со спиннером — в списке вложений под формой, по одной на файл
-        const scope = textarea.closest('form') ?? document
-        const queue = takeAllowed(scope, [...files], fail)
-            .map(file => [file, renderPending(scope.querySelector('.js-files'), file.name)])
-
-        let at = pos
-        for (const [file, pending] of queue) {
-            at = await uploadImage(editor, file, at, fail, pending) ?? at
-        }
-    }
-    // ============================
 
     /* Картинка, уже прикреплённая к форме: перенос её миниатюры или копия со страницы
        вставляет ту же ссылку, а не грузит файл заново. Браузер кладёт в перенос и саму
@@ -1346,7 +1236,6 @@ function initEditor(textarea) {
         const path = pathOf(source)
         if (!path) return null
 
-        const scope = textarea.closest('form') ?? document
         const media = [...scope.querySelectorAll('.js-files img[src], .js-files video[src]')]
             .find(el => pathOf(el.getAttribute('src')) === path)
 
@@ -1361,21 +1250,30 @@ function initEditor(textarea) {
             // Прикреплённая картинка вставляется ссылкой, загрузчик её не видит,
             // уже стоящая в тексте — переезжает. moved — перенос внутри редактора, его ProseMirror делает сам
             handleDrop(view, event, slice, moved) {
-                const media = !moved && attachedMedia(event.dataTransfer)
-                if (!media) return false
+                if (moved) return false
+
+                const media = attachedMedia(event.dataTransfer)
+                const files = media ? [] : pastedFiles(event.dataTransfer)
+                if (!media && !files.length) return false
 
                 const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from
+                // Иначе браузер ушёл бы со страницы открывать файл
                 event.preventDefault()
-                placeMedia(editor, media, pos)
+
+                if (media) placeMedia(editor, media, pos)
+                else if (uploadTarget()) uploadToEditor(editor, files, pos)
 
                 return true
             },
             handlePaste(view, event) {
                 const media = attachedMedia(event.clipboardData)
-                if (!media) return false
+                const files = media || !uploadTarget() ? [] : pastedFiles(event.clipboardData)
+                if (!media && !files.length) return false
 
                 event.preventDefault()
-                placeMedia(editor, media)
+
+                if (media) placeMedia(editor, media)
+                else uploadToEditor(editor, files)
 
                 return true
             },
@@ -1439,7 +1337,6 @@ function initEditor(textarea) {
                 shouldAutoLink: url => !/[<>"'`]/.test(decodeURIComponent(url)),
                 HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer nofollow' },
             }),
-            HardBreakScroll,
             Blockquote,
             TextStyle,
             Color,
@@ -1447,11 +1344,6 @@ function initEditor(textarea) {
             FontSize,
             TextAlign.configure({ types: ['heading', 'paragraph'] }),
             Image.configure({ inline: false, HTMLAttributes: { class: 'image' }, allowBase64: false }),
-            FileHandler.configure({
-                allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/svg+xml', 'video/mp4', 'video/webm'],
-                onDrop: (editor, files, pos) => uploadImages(editor, files, pos),
-                onPaste: (editor, files) => uploadImages(editor, files),
-            }),
             Placeholder.configure({ placeholder }),
             VideoFile,
             VideoEmbed,
@@ -1529,7 +1421,7 @@ function initEditor(textarea) {
         window._tiptapEditors[textarea.id] = editor
     }
 
-    wrapper.insertBefore(buildToolbar(editor, textarea, uploadImages), editorEl)
+    wrapper.insertBefore(buildToolbar(editor, textarea, uploadToEditor), editorEl)
 
     function getCharCount() {
         let count = editor.storage.characterCount.characters()

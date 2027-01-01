@@ -2,7 +2,7 @@ import * as bootstrap from 'bootstrap'
 import { __ } from './translate.js'
 import { ajax } from './ajax.js'
 import { confirm, hideDialog, showDialog } from './dialogs.js'
-import { copyPool, placeMedia, renderFile, renderFileInPool, renderPending, takeAllowed } from './attachments.js'
+import { copyPool, pastedFiles, placeMedia, renderFile, uploadFiles } from './attachments.js'
 import { notyf, fancybox, fancyCarousel, fancyCarouselPlugins } from './globals.js'
 import './tiptap-editor.js'
 import './sortable-list.js'
@@ -784,53 +784,28 @@ function copyToClipboard(el) {
     return false
 }
 
-/* Загрузка файла */
-// Выбранные файлы уходят по очереди: сервер сверяет лимит maxfiles с уже
-// загруженными, и параллельные запросы проскочили бы проверку вместе.
-// У каждого файла своя заглушка со спиннером, пока он ждёт и грузится.
-// Одинаковая ошибка (лимит у всех оставшихся файлов) показывается один раз
-async function submitFile(el) {
-    const scope = el.closest('form') ?? document
-    const filesContainer = scope.querySelector('.js-files')
-    const shown = new Set()
-    const fail = message => {
-        if (!shown.has(message)) notyf.error(message)
-        shown.add(message)
-    }
-
-    const files = takeAllowed(scope, [...el.files], fail)
+/* Загрузка выбранных файлов */
+function submitFile(el) {
+    const files = [...el.files]
     el.value = ''
 
-    const upload = (file, pending) => new Promise(resolve => {
-        const form = new FormData()
-        form.append('file', file)
-        form.append('id', el.dataset.id)
-        form.append('type', el.dataset.type)
-
-        const failed = message => {
-            pending?.remove()
-            fail(message)
-        }
-
-        ajax({
-            data: form, type: 'post', dataType: 'json', url: '/ajax/file/upload',
-            success: data => {
-                if (! data.success) return failed(data.message)
-
-                renderFile(scope, filesContainer, data, pending)
-                renderFileInPool(scope, data)
-            },
-            error: (_, textStatus) => failed(__('file_upload_failed') + ' ' + textStatus),
-            complete: resolve,
-        })
-    })
-
-    const queue = files.map(file => [file, renderPending(filesContainer, file.name)])
-
-    for (const [file, pending] of queue) {
-        await upload(file, pending)
-    }
+    uploadFiles(el.closest('form') ?? document, el.dataset, files)
 }
+
+/* Вставка из буфера, пока мышь на скрепке или «+»: файлы идут во вложения, где бы
+   ни стоял курсор. Фаза захвата — раньше редактора, он вставил бы картинку в текст.
+   На тач-экране :hover залипает после нажатия — там вставка остаётся обычной */
+document.addEventListener('paste', function (e) {
+    if (!window.matchMedia('(hover: hover)').matches) return
+
+    const input = document.querySelector('label[data-paste-files]:hover')?.control
+    const files = input ? pastedFiles(e.clipboardData) : []
+    if (!files.length) return
+
+    e.preventDefault()
+    e.stopPropagation()
+    uploadFiles(input.closest('form') ?? document, input.dataset, files)
+}, true)
 
 /* Миниатюра вложения, отпущенная над редактором своей формы, вставляется в текст,
    а уже вставленная переезжает на это место.

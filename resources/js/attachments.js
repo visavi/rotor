@@ -1,5 +1,88 @@
 // Список прикреплённых файлов под формой: шаблон разметки лежит во вьюхе
-// (_upload_file / _upload_media), здесь только подстановка данных
+// (_upload_file / _upload_media), здесь загрузка и подстановка данных
+
+import { ajax } from './ajax.js'
+import { notyf } from './globals.js'
+import { __ } from './translate.js'
+
+/* Одна очередь на все загрузки страницы: повтор и лимит сервер сверяет с уже
+   сохранёнными файлами, и несколько быстрых вставок прошли бы проверку вместе */
+let lastUpload = Promise.resolve()
+
+/* Загрузка файлов во вложения формы scope. target — тип и id записи.
+   У каждого файла своя заглушка со спиннером, пока он ждёт и грузится.
+   Одинаковая ошибка (лимит у всех оставшихся файлов) показывается один раз.
+   onUploaded получает каждый загруженный файл — редактор ставит его в текст */
+export function uploadFiles(scope, target, files, onUploaded) {
+    // Копия: модалка правки переключает id поля, а файл ещё может ждать очереди
+    const { type, id } = target
+    const container = scope.querySelector('.js-files')
+    const shown = new Set()
+    const fail = message => {
+        if (!shown.has(message)) notyf.error(message)
+        shown.add(message)
+    }
+
+    const upload = async (file, pending) => {
+        const form = new FormData()
+        form.append('file', file, await uploadName(file))
+        form.append('id', id)
+        form.append('type', type)
+
+        const failed = message => {
+            pending?.remove()
+            fail(message)
+        }
+
+        return new Promise(resolve => ajax({
+            data: form, type: 'post', dataType: 'json', url: '/ajax/file/upload',
+            success: data => {
+                if (! data.success) return failed(data.message)
+
+                renderFile(scope, container, data, pending)
+                renderFileInPool(scope, data)
+                onUploaded?.(data)
+            },
+            error: (_, textStatus) => failed(__('file_upload_failed') + ' ' + textStatus),
+            complete: resolve,
+        }))
+    }
+
+    takeAllowed(scope, files, fail).forEach(file => {
+        const pending = renderPending(container, file.name)
+        const task = () => upload(file, pending)
+
+        lastUpload = lastUpload.then(task, task)
+    })
+}
+
+/* Скриншот в буфере всегда зовётся image.png, а повтор сервер узнаёт по имени.
+   Поэтому имя берётся из содержимого: другой скриншот загрузится, тот же — нет.
+   FNV-1a, а не crypto.subtle: того нет на сайтах без https */
+async function uploadName(file) {
+    if (! /^image\.\w+$/i.test(file.name)) {
+        return file.name
+    }
+
+    let hash = 0x811c9dc5
+    for (const byte of new Uint8Array(await file.arrayBuffer())) {
+        hash = Math.imul(hash ^ byte, 0x01000193)
+    }
+
+    return file.name.replace('.', `-${(hash >>> 0).toString(16)}-${file.size}.`)
+}
+
+/* Файлы из буфера или переноса. Word и Excel кладут рядом с текстом его снимок —
+   это вставка текста, а не файла */
+export function pastedFiles(clipboardData) {
+    const html = clipboardData?.getData('text/html')
+
+    if (html && new DOMParser().parseFromString(html, 'text/html').body.textContent.trim()) {
+        return []
+    }
+
+    return [...(clipboardData?.files ?? [])]
+}
 
 /* Сколько из выбранных файлов ещё влезает в лимит. Лимиты и тексты ошибок несёт
    поле загрузки формы (data-max, data-max-size и их -message). Сервер проверяет сам,
@@ -21,7 +104,8 @@ export function takeAllowed(scope, files, fail) {
 
     files = fitting
 
-    const used = scope.querySelectorAll('.js-files .js-file').length
+    // Ещё грузящиеся тоже займут место: вставить следующий скриншот можно, не дожидаясь прошлого
+    const used = scope.querySelectorAll('.js-files .js-file, .js-files .js-file-pending').length
     const allowed = Math.max(0, Number(input.dataset.max) - used)
 
     if (files.length > allowed) {

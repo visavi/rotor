@@ -19,13 +19,14 @@ $limits = __('main.attach_limit', [
 
 @unless ($ownPicker)
     {{-- Ссылка сразу открывает выбор файлов, лимиты в подсказке --}}
-    <label for="{{ $attachInputId }}" class="float-end link-primary cursor-pointer" title="{{ $limits }}">
+    <label for="{{ $attachInputId }}" class="float-end link-primary cursor-pointer" title="{{ __('main.attach_hint') }}. {{ $limits }}" data-paste-files>
         <i class="fas fa-paperclip"></i> {{ __('main.attach_files') }}
     </label>
 @endunless
 
 {{-- Файлы перетаскиваются: порядок сразу уходит на сервер, форма записи его не несёт --}}
-<div class="js-files mb-3" data-sortable data-sortable-url="/ajax/file/sort?type={{ $model->getMorphClass() }}">
+<div class="attach-list mb-3">
+<div class="js-files" data-sortable data-sortable-url="/ajax/file/sort?type={{ $model->getMorphClass() }}">
     @if ($files->isNotEmpty())
         @foreach ($files as $file)
             <span class="js-file" data-key="{{ $file->id }}">
@@ -46,6 +47,9 @@ $limits = __('main.attach_limit', [
             </span>
         @endforeach
     @endif
+</div>
+
+@include('app/_attach_more', ['inputId' => $attachInputId])
 </div>
 
 {{-- Видна, только пока прикреплены файлы (CSS): подсказку на телефоне не навести --}}

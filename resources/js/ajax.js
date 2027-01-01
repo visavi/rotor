@@ -4,8 +4,8 @@ import { __ } from './translate.js'
 import { notyf } from './globals.js'
 import { confirm } from './dialogs.js'
 
-// let: после истёкшей сессии токен меняется, импорт (загрузка файлов в tiptap) видит новый
-export let csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+// let: после истёкшей сессии токен меняется
+let csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
 
 /* Транспорт: колбэки вместо промисов — так его зовут со всего сайта */
 export function ajax({ url, type = 'GET', data = null, dataType = 'json', beforeSend, complete, success, error }) {

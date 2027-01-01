@@ -134,6 +134,7 @@ return [
     'valid_media_extensions' => 'Valid media extensions',
     'attached_files'         => 'Attached files',
     'attach_files'           => 'Attach files',
+    'attach_hint'            => 'Click to choose files or paste from the clipboard: Ctrl+V / ⌘V',
     'attach_limit'           => 'Up to :files, :size each',
     'attach_limit_files'     => 'file,files,files',
     'attach_file'            => 'Attach file',

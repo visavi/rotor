@@ -227,7 +227,28 @@ body.modal-open {
 }
 
 /* Лимиты вложений под списком файлов — только когда что-то прикреплено или грузится */
-.js-files:not(:has(.js-file, .js-file-pending)) + .attach-limits {
+.attach-list:not(:has(.js-file, .js-file-pending)) + .attach-limits {
+    display: none;
+}
+
+/* «+» стоит в одной строке с последней миниатюрой */
+.attach-list .js-files {
+    display: inline;
+}
+
+.attach-list .attach-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    border-style: dashed;
+}
+
+.attach-list .attach-more:hover {
+    border-color: var(--bs-primary);
+}
+
+.attach-list .js-files:not(:has(.js-file, .js-file-pending)) + .attach-more {
     display: none;
 }
 

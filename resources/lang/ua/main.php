@@ -134,6 +134,7 @@ return [
     'valid_media_extensions' => 'Припустимі розширення медіафайлів',
     'attached_files'         => 'Прикріплені файли',
     'attach_files'           => 'Прикріпити файли',
+    'attach_hint'            => 'Натисніть, щоб вибрати файли, або вставте з буфера: Ctrl+V / ⌘V',
     'attach_limit'           => 'До :files по :size',
     'attach_limit_files'     => 'файлу,файлів,файлів',
     'attach_file'            => 'Прикріпити файл',

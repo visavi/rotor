@@ -6,7 +6,8 @@ $accept = \App\Services\FileService::accept($model->getMorphClass());
 @endphp
 
 {{-- Миниатюры перетаскиваются: порядок сразу уходит на сервер, форма записи его не несёт --}}
-<div class="js-files mb-3" data-sortable data-sortable-url="/ajax/file/sort?type={{ $model->getMorphClass() }}">
+<div class="attach-list mb-3">
+<div class="js-files" data-sortable data-sortable-url="/ajax/file/sort?type={{ $model->getMorphClass() }}">
     @if ($files->isNotEmpty())
         @foreach ($files as $file)
             <span class="js-file" data-key="{{ $file->id }}">
@@ -24,6 +25,9 @@ $accept = \App\Services\FileService::accept($model->getMorphClass());
     @endif
 </div>
 
+@include('app/_attach_more', ['inputId' => 'file'])
+</div>
+
 <div class="js-image-template d-none">
     <span class="js-file">
         <span class="thumbnail-wrap sortable-handle" data-sortable-handle title="{{ __('main.drag_reorder') }}"><img src="" alt="" class="thumbnail"></span>
@@ -32,7 +36,7 @@ $accept = \App\Services\FileService::accept($model->getMorphClass());
 </div>
 
 <div class="mb-3">
-    <label for="file" class="btn btn-sm btn-secondary mb-1 form-label">
+    <label for="file" class="btn btn-sm btn-secondary mb-1 form-label" title="{{ __('main.attach_hint') }}" data-paste-files>
         <input id="file" type="file" name="file" @if ($accept) accept="{{ $accept }}" @endif multiple data-max="{{ setting('maxfiles') }}" data-max-message="{{ __('validator.files_max', ['max' => setting('maxfiles')]) }}" data-max-size="{{ setting('filesize') }}" data-max-size-message="{{ __('validator.size_max', ['size' => formatSize(setting('filesize'))]) }}" data-upload data-id="{{ $model->id ?? 0 }}" data-type="{{ $model->getMorphClass() }}" hidden>
         {{ __('main.attach_image') }}&hellip;
     </label>

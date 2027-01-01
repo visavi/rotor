@@ -119,6 +119,18 @@ class UploadExtensionsTest extends TestCase
         $this->assertStringContainsString(__('main.attach_files'), $html);
     }
 
+    public function testPasteTargets(): void
+    {
+        // Вставка из буфера ищет наведённую метку поля: скрепку и «+» после миниатюр
+        foreach (['app/_upload_file', 'app/_upload_media'] as $view) {
+            $html = view($view, ['model' => new Comment(), 'files' => collect()])->render();
+
+            preg_match('/<input[^>]* id="([^"]+)"/', $html, $input);
+
+            $this->assertSame(2, preg_match_all('/<label for="' . preg_quote($input[1] ?? '', '/') . '"[^>]* data-paste-files>/', $html), $view);
+        }
+    }
+
     public function testRulesCountPendingFiles(): void
     {
         // Файлы, загруженные заранее, тоже лягут в запись — лимит общий
