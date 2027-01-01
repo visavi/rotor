@@ -16,6 +16,8 @@
         <a class="d-inline-flex align-items-center gap-1" href="{{ route('users.index') }}"><i class="fa fa-search"></i> {{ __('index.user_search') }}</a>
     </div>
 
+    @include('messages/_search')
+
     @if ($messages->isNotEmpty())
         <div class="section mb-3 shadow dialogue-list">
             @foreach ($messages as $data)

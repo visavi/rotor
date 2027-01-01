@@ -105,7 +105,9 @@ Route::controller(MessageController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/new', 'newMessages')->name('new');
+        Route::get('/search', 'search')->name('search');
         Route::get('/talk/{login}', 'talk')->name('talk');
+        Route::get('/talk/{login}/files', 'files')->name('files');
         Route::delete('/delete/{uid}', 'delete')->whereNumber('uid')->name('delete');
         Route::post('/send', 'send')->name('send');
     });

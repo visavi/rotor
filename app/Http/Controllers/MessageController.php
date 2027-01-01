@@ -10,7 +10,10 @@ use App\Models\File;
 use App\Models\Flood;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\DialogueService;
+use App\Services\SearchService;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,16 +60,26 @@ class MessageController extends Controller
     /**
      * Диалог
      */
-    public function talk(string $login, #[CurrentUser] User $me): View
-    {
-        if (is_numeric($login)) {
-            $user = (new User())->setAttribute('id', $login);
-        } else {
-            $user = User::findByLoginOrFail($login);
-        }
+    public function talk(
+        string $login,
+        Request $request,
+        DialogueService $dialogueService,
+        #[CurrentUser] User $me
+    ): View|RedirectResponse {
+        $user = $this->interlocutor($login);
 
         if ($user->id === $me->id) {
             abort(200, __('messages.empty_dialogue'));
+        }
+
+        // Ссылка на сообщение из поиска и списка файлов: открывается страница, где оно стоит
+        $messageId = $request->integer('mid');
+        $page = $messageId ? $dialogueService->page($me, $user->id, $messageId, (int) setting('privatpost')) : null;
+
+        if ($page) {
+            return redirect()
+                ->route('messages.talk', ['login' => $login, 'page' => $page])
+                ->withFragment('message-' . $messageId);
         }
 
         $messages = Message::query()
@@ -98,7 +111,55 @@ class MessageController extends Controller
         $countMessages = $me->getCountNewMessages();
         $view = $user->id ? 'messages/talk' : 'messages/talk_system';
 
-        return view($view, compact('messages', 'user', 'files', 'countMessages'));
+        return view($view, compact('messages', 'user', 'login', 'files', 'countMessages'));
+    }
+
+    /**
+     * Поиск по всем диалогам или по одному, если передан login
+     */
+    public function search(Request $request, DialogueService $dialogueService, #[CurrentUser] User $me): View
+    {
+        $query = SearchService::query($request);
+        $words = DialogueService::words($query);
+
+        $login = $request->input('login');
+        $login = is_string($login) && $login !== '' ? $login : null;
+        $user = $login !== null ? $this->interlocutor($login) : null;
+
+        $messages = $words
+            ? $dialogueService->search($me, $words, $user?->id, (int) setting('privatpost'))->withQueryString()
+            : null;
+
+        // Собеседники — только в общем поиске и над первой страницей
+        $users = $messages && ! $user && $messages->currentPage() === 1
+            ? $dialogueService->interlocutors($me, $words)
+            : new Collection();
+
+        return view('messages/search', compact('query', 'words', 'login', 'user', 'messages', 'users'));
+    }
+
+    /**
+     * Файлы диалога
+     */
+    public function files(
+        string $login,
+        Request $request,
+        DialogueService $dialogueService,
+        #[CurrentUser] User $me
+    ): View {
+        $user = $this->interlocutor($login);
+        $counts = $dialogueService->countFiles($me, $user->id);
+
+        // Без выбора открывается первая непустая вкладка
+        $type = $request->input('type');
+
+        if (! is_string($type) || ! isset($counts[$type])) {
+            $type = (string) (array_key_first(array_filter($counts)) ?? 'media');
+        }
+
+        $files = $dialogueService->files($me, $user->id, $type)->withQueryString();
+
+        return view('messages/files', compact('user', 'login', 'counts', 'type', 'files'));
     }
 
     /**
@@ -197,5 +258,15 @@ class MessageController extends Controller
         }
 
         return response()->json(['success' => false]);
+    }
+
+    /**
+     * Собеседник по логину, по id — удалённый пользователь, 0 — система
+     */
+    private function interlocutor(string $login): User
+    {
+        return is_numeric($login)
+            ? (new User())->setAttribute('id', $login)
+            : User::findByLoginOrFail($login);
     }
 }

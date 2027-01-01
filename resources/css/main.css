@@ -1786,6 +1786,43 @@ a.profile-stat:hover {
     margin-bottom: 0;
 }
 
+/* Сообщение, к которому перешли из поиска или списка файлов */
+.talk-row:target {
+    scroll-margin-top: 5rem;
+}
+
+.talk-row:target .talk-bubble {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+/* Сетка квадратных превью. dense: плеер во всю ширину не оставляет дыру в ряду перед собой */
+.media-grid {
+    display: grid;
+    grid-auto-flow: dense;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: .75rem;
+}
+
+.media-grid-wide {
+    grid-column: 1 / -1;
+}
+
+.media-grid-item {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--bs-border-radius);
+}
+
+.media-grid-item img,
+.media-grid-item video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 /* Список диалогов: строка на собеседника */
 /* .section.dialogue-list, а не просто класс: темы переопределяют падинг секции */
 .section.dialogue-list {

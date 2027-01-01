@@ -33,7 +33,7 @@ class MessageRequest extends FormRequest
     }
 
     /**
-     * Себе не пишут; капча — пока у отправителя мало актива
+     * Себе не пишут; капча — пока у отправителя мало актива, кроме администрации
      */
     public function after(): array
     {
@@ -45,7 +45,7 @@ class MessageRequest extends FormRequest
                     $validator->errors()->add('msg', __('messages.send_yourself'));
                 }
 
-                if ($user->point < (int) setting('privatprotect') && ! captchaVerify()) {
+                if (! isAdmin() && $user->point < (int) setting('privatprotect') && ! captchaVerify()) {
                     $validator->errors()->add('protect', __('validator.captcha'));
                 }
             },

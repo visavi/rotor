@@ -286,7 +286,7 @@ class ApiController extends Controller
         }
 
         // Как на сайте: капча, пока у отправителя мало актива. Последней — задание одноразовое
-        if ($user->point < (int) setting('privatprotect') && ! $captcha->verify($request)) {
+        if (! isAdmin() && $user->point < (int) setting('privatprotect') && ! $captcha->verify($request)) {
             throw ValidationException::withMessages(['protect' => __('validator.captcha')]);
         }
 

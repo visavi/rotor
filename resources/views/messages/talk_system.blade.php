@@ -13,10 +13,12 @@
 @stop
 
 @section('content')
+    @include('messages/_search')
+
     @if ($messages->isNotEmpty())
         <div class="mb-3">
             @foreach ($messages as $data)
-                <div class="talk-row">
+                <div id="message-{{ $data->id }}" class="talk-row">
                     <div class="talk-avatar">
                         <span class="avatar-default avatar-guest rounded-circle"><i class="fas fa-headset"></i></span>
                     </div>

@@ -50,6 +50,16 @@ class DialogueTest extends TestCase
         ], $headers)->assertCreated();
     }
 
+    public function testAdministrationNeedsNoCaptcha(): void
+    {
+        $this->overrideSetting('privatprotect', 50);
+        $this->overrideSetting('captcha_type', 'graphical');
+        $admin = User::factory()->admin()->create(['point' => 10, 'apikey' => Str::random(32)]);
+
+        $this->postJson('/api/talk/' . $this->author->login, ['text' => 'Привет, это сообщение'], ['Authorization' => 'Bearer ' . $admin->apikey])
+            ->assertCreated();
+    }
+
     public function testDeleteRequiresToken(): void
     {
         $this->deleteJson('/api/talk/' . $this->author->login)->assertStatus(400);

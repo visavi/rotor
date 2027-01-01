@@ -178,4 +178,19 @@ class MessageControllerTest extends TestCase
 
         $this->assertSame(__('messages.empty_dialogue'), session('errors')->first());
     }
+
+    public function testCaptchaIsForNewcomersNotForAdministration(): void
+    {
+        $this->overrideSetting('privatprotect', 50);
+        $this->overrideSetting('captcha_type', 'graphical');
+        $payload = ['msg' => '<p>Привет, как дела?</p>'];
+
+        $newcomer = User::factory()->create(['point' => 10, 'timebonus' => now()]);
+        $this->actingAs($newcomer)->get('/messages/talk/recipient')->assertSee('name="protect"', false);
+        $this->post('/messages/send?user=recipient', $payload)->assertSessionHasErrors('protect');
+
+        $admin = User::factory()->admin()->create(['point' => 10, 'timebonus' => now()]);
+        $this->actingAs($admin)->get('/messages/talk/recipient')->assertDontSee('name="protect"', false);
+        $this->post('/messages/send?user=recipient', $payload)->assertSessionHasNoErrors();
+    }
 }
