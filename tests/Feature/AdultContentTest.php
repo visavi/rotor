@@ -108,6 +108,21 @@ class AdultContentTest extends TestCase
         $this->assertStringContainsString('"adult":true', (string) $response->getContent());
     }
 
+    public function testApiSettingsAreSavedWithKeptConfirmation(): void
+    {
+        // Приложение возвращает adult таким, каким получило, а 18+ на сайте уже выключили
+        $user = User::factory()->create(['apikey' => Str::random(32), 'adult_at' => now()]);
+        $this->overrideSetting('adult_content', AdultService::DISABLED);
+        $headers = ['Authorization' => 'Bearer ' . $user->apikey];
+        $settings = ['themes' => getAvailableThemes()[0], 'timezone' => 3, 'language' => 'ru', 'adult' => true];
+
+        $this->patchJson('/api/user/settings', $settings, $headers)->assertOk();
+        $this->assertNotNull($user->refresh()->adult_at);
+
+        $user->update(['adult_at' => null]);
+        $this->patchJson('/api/user/settings', $settings, $headers)->assertJsonValidationErrors('adult');
+    }
+
     public function testMarkIsTakenFromFormWhenEnabled(): void
     {
         $mark = new Request(['adult' => 1]);

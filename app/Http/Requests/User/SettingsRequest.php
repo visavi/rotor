@@ -45,7 +45,8 @@ class SettingsRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($this->boolean('adult') && ! AdultService::canConfirm()) {
+                // Прежнее подтверждение приложение присылает обратно вместе с остальными настройками
+                if ($this->boolean('adult') && ! auth()->user()?->adult_at && ! AdultService::canConfirm()) {
                     $validator->errors()->add('adult', __('main.adult_denied'));
                 }
 
