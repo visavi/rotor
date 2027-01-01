@@ -57,8 +57,10 @@ rm -rf \
   .gitattributes \
   deploy.php \
   docker-compose.yml \
-  AGENTS.md \
   scripts
+
+# В архиве AGENTS.md — инструкция для пользователей, а не для разработки ядра
+cp resources/ai/modules.md AGENTS.md
 
 # Артефакты сборки
 rm -f storage/logs/*.log

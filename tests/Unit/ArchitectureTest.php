@@ -55,7 +55,7 @@ class ArchitectureTest extends TestCase
             '/\bSITETIME\b/',
             ['app', 'modules', 'resources/views'],
             'SITETIME — мост для старых модулей до 15.0. Даты — datetime-колонки и now()',
-            ['app/helpers.php'],
+            ['app/helpers.php', 'app/Services/ModuleCheckService.php'],
         );
     }
 

@@ -64,6 +64,11 @@ done <<< "$files"
     AGENTS.md \
     scripts )
 
+# AGENTS.md в архиве — инструкция для пользователей (как в build-release.sh)
+if [ -f "$stageDir/resources/ai/modules.md" ]; then
+    cp "$stageDir/resources/ai/modules.md" "$stageDir/AGENTS.md"
+fi
+
 # public/build из текущего проекта (целиком — vite хеширует имена + manifest.json)
 buildSrc="$repoRoot/public/build"
 if [ -d "$buildSrc" ]; then

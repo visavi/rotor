@@ -41,6 +41,10 @@ jobs:
           find vendor/nesbot/carbon/src/Carbon/Lang -maxdepth 1 -name '*.php' \
             ! -name 'en.php' ! -name 'ru.php' -delete
 
+      # В архиве AGENTS.md — инструкция для пользователей, а не для разработки ядра
+      - name: Add AI guide
+        run: cp resources/ai/modules.md AGENTS.md
+
       - name: Create Archive
         run: >
           zip -r release.zip .
@@ -48,7 +52,7 @@ jobs:
           -x 'package.json' -x 'package-lock.json' -x 'vite.config.mjs'
           -x 'pint.json' -x 'phpstan.neon' -x 'phpunit.xml' -x 'composer.lock'
           -x '.editorconfig' -x '.gitignore' -x '.gitattributes'
-          -x 'deploy.php' -x 'docker-compose.yml' -x 'scripts/*' -x 'AGENTS.md'
+          -x 'deploy.php' -x 'docker-compose.yml' -x 'scripts/*'
 
       # Upgrade-архив (без vendor) нужен только патч-релизу (третья цифра тега != 0):
       # на мажоре/миноре апдейтер его не выберет, не плодим лишний ассет.
