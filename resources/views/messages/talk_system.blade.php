@@ -57,7 +57,6 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <span class="text-muted">
             {{ __('main.total') }}: <b>{{ $messages->total() }}</b>
-            <a class="ms-3" href="{{ route('users.index') }}"><i class="fa fa-search"></i> {{ __('index.user_search') }}</a>
         </span>
 
         @if ($messages->isNotEmpty())

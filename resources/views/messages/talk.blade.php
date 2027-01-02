@@ -23,11 +23,14 @@
 
         <a class="d-inline-flex align-items-center gap-1" href="{{ route('messages.files', ['login' => $login]) }}"><i class="far fa-folder-open"></i> {{ __('messages.files') }}</a>
 
-        <a class="ms-auto d-inline-flex align-items-center gap-1" href="{{ route('users.index') }}"><i class="fa fa-search"></i> {{ __('index.user_search') }}</a>
+        <a class="ms-auto d-inline-flex align-items-center gap-1" data-bs-toggle="collapse" href="#dialogue-search" role="button" aria-expanded="false" aria-controls="dialogue-search"><i class="fa fa-search"></i> {{ __('messages.search_dialogue') }}</a>
     </div>
     <hr>
 
-    @include('messages/_search')
+    {{-- Свёрнут, чтобы не сливался с полем нового сообщения --}}
+    <div class="collapse" id="dialogue-search">
+        @include('messages/_search')
+    </div>
 
     {{-- Новые сообщения сверху, форма над ними. Свёрнута в одно поле,
          пока нечего показывать: после ошибки или с прикреплёнными файлами открыта --}}
