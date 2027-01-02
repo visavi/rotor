@@ -19,7 +19,7 @@ return [
     'new_messages'        => 'Новые сообщения',
     'all_messages'        => 'Все сообщения',
     'search'              => 'Поиск по диалогам',
-    'search_dialogue'     => 'Поиск в диалоге',
+    'search_dialogue'     => 'Найти в диалоге',
     'search_hint'         => 'Введите не меньше :count символов',
     'found'               => 'Найдено сообщений',
     'you'                 => 'Вы',

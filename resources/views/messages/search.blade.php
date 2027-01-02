@@ -39,14 +39,11 @@
     @if ($messages?->isNotEmpty())
         <p>{{ __('messages.found') }}: <b>{{ $messages->total() }}</b></p>
 
-        <div class="section mb-3 shadow dialogue-list">
+        {{-- Обёртка укорачивает длинные сообщения, как в общем поиске --}}
+        <div class="search-results">
             @foreach ($messages as $data)
-                @php
-                    $url = route('messages.talk', ['login' => $data->author->exists ? $data->author->login : $data->author_id, 'mid' => $data->id]);
-                @endphp
-
-                <div class="dialogue-row" data-href="{{ $url }}">
-                    <div class="dialogue-avatar">
+                <div class="section mb-3 shadow">
+                    <div class="user-avatar">
                         @if ($data->author_id)
                             {{ $data->author->getAvatar() }}
                         @else
@@ -54,17 +51,23 @@
                         @endif
                     </div>
 
-                    <div class="dialogue-main">
-                        <div class="dialogue-head">
-                            <b>{{ $data->author_id ? $data->author->getName() : __('messages.system') }}</b>
-                            <a class="dialogue-date text-muted fst-italic" href="{{ $url }}">{{ dateFixed($data->created_at) }}</a>
+                    <div class="section-user d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            @if ($data->type === $data::OUT)
+                                {{ __('messages.you') }} →
+                            @endif
+                            {{ $data->author_id ? $data->author->getProfile() : __('messages.system') }}<br>
+                            <small class="section-date text-muted fst-italic">{{ dateFixed($data->created_at) }}</small>
                         </div>
 
-                        <div class="dialogue-preview text-muted">
-                            @if ($data->type === $data::OUT)
-                                {{ __('messages.you') }}:
-                            @endif
-                            {{ \App\Services\DialogueService::excerpt($data->text, $words) }}
+                        <a class="flex-shrink-0" href="{{ route('messages.talk', ['login' => $data->author->exists ? $data->author->login : $data->author_id, 'mid' => $data->id]) }}">{{ __('messages.to_message') }}</a>
+                    </div>
+
+                    <div class="section-body border-top">
+                        <div class="section-content short-view">
+                            <div class="section-message" data-highlight="{{ implode(' ', $words) }}">
+                                {{ $data->getText() }}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -76,7 +79,7 @@
         <div class="section mb-3 shadow">
             <div class="section-body d-flex flex-column align-items-center text-muted py-4">
                 <i class="fas fa-search fa-2x mb-2"></i>
-                {{ $words ? __('main.empty_found') : __('messages.search_hint', ['count' => \App\Services\DialogueService::MIN_LENGTH]) }}
+                {{ $words ? __('main.empty_found') : __('messages.search_hint', ['count' => \App\Services\SearchService::LIKE_MIN_LENGTH]) }}
             </div>
         </div>
     @endif

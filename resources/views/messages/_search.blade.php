@@ -5,7 +5,7 @@
     @endisset
 
     <div class="input-group">
-        <input type="search" class="form-control" name="query" minlength="{{ \App\Services\DialogueService::MIN_LENGTH }}" maxlength="{{ \App\Services\SearchService::MAX_LENGTH }}" placeholder="{{ isset($login) ? __('messages.search_dialogue') : __('messages.search') }}" aria-label="{{ isset($login) ? __('messages.search_dialogue') : __('messages.search') }}" value="{{ $query ?? '' }}" required>
+        <input type="search" class="form-control" name="query" minlength="{{ \App\Services\SearchService::LIKE_MIN_LENGTH }}" maxlength="{{ \App\Services\SearchService::MAX_LENGTH }}" placeholder="{{ isset($login) ? __('messages.search_dialogue') : __('messages.search') }}" aria-label="{{ isset($login) ? __('messages.search_dialogue') : __('messages.search') }}" value="{{ $query ?? '' }}" required>
         <button class="btn btn-primary" aria-label="{{ __('main.search') }}"><i class="fa fa-search"></i></button>
     </div>
 </form>

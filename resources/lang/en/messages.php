@@ -19,7 +19,7 @@ return [
     'new_messages'        => 'New messages',
     'all_messages'        => 'All messages',
     'search'              => 'Search dialogues',
-    'search_dialogue'     => 'Search in dialogue',
+    'search_dialogue'     => 'Find in dialogue',
     'search_hint'         => 'Enter at least :count characters',
     'found'               => 'Messages found',
     'you'                 => 'You',

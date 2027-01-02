@@ -619,6 +619,12 @@ textarea.form-control {
     animation: highlight-fade 2s ease-out;
 }
 
+/* При открытии страницы к якорю прыгаем сразу: плавная прокрутка браузера
+   доигрывала поверх точной из main.js, и цель уезжала под шапку */
+:root:not(.anchor-ready) {
+    scroll-behavior: auto;
+}
+
 /* Подсветка комментария по якорю шире блока, почти до краёв секции (padding 15px) */
 .comment-item:target {
     animation: none;
@@ -1810,11 +1816,6 @@ a.profile-stat:hover {
 /* Сообщение, к которому перешли из поиска или списка файлов */
 .talk-row:target {
     scroll-margin-top: 5rem;
-}
-
-.talk-row:target .talk-bubble {
-    outline: 2px solid var(--bs-primary);
-    outline-offset: 2px;
 }
 
 /* Сетка квадратных превью. dense: плеер во всю ширину не оставляет дыру в ряду перед собой */

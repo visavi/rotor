@@ -7,6 +7,7 @@ use App\Models\File;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\DialogueService;
+use App\Services\SearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -40,8 +41,9 @@ class MessageSearchTest extends TestCase
         $this->talk($this->stranger, '<p>Просто привет</p>');
 
         $this->search(['query' => 'договор'])
-            ->assertSee('<mark>договор</mark> завтра', false)
-            ->assertSee('<mark>Договор</mark> подписан', false)
+            ->assertSee('<p>Пришли договор завтра</p>', false)
+            ->assertSee('data-highlight="договор"', false)
+            ->assertSee('<p>Договор подписан</p>', false)
             ->assertDontSee('Просто привет');
 
         $this->search(['query' => 'договор', 'login' => 'friend'])
@@ -76,7 +78,7 @@ class MessageSearchTest extends TestCase
     {
         $this->talk($this->friend, '<p><strong>Жирный</strong> текст <a href="https://example.com/page">ссылка Link</a> A &amp; B 50% "цитата" 1 &lt; 2</p>');
 
-        $words = DialogueService::words($query);
+        $words = SearchService::words($query);
         $total = $words ? app(DialogueService::class)->search($this->me, $words, null, 10)->total() : 0;
 
         $this->assertSame($found, $total);
@@ -113,16 +115,6 @@ class MessageSearchTest extends TestCase
     {
         $this->search(['query' => 'я'])->assertSee(__('messages.search_hint', ['count' => 2]));
         $this->search(['query' => ['a' => 'b'], 'login' => ['c']])->assertSee(__('messages.search_hint', ['count' => 2]));
-    }
-
-    public function testExcerptIsEscapedAndCut(): void
-    {
-        $html = '<p>' . str_repeat('начало ', 50) . '</p><p>вот &lt;script&gt; слово</p>' . str_repeat(' конец', 80);
-        $excerpt = (string) DialogueService::excerpt($html, ['слово']);
-
-        $this->assertStringContainsString('&lt;script&gt; <mark>слово</mark> конец', $excerpt);
-        $this->assertStringStartsWith('…', $excerpt);
-        $this->assertStringEndsWith('…', $excerpt);
     }
 
     public function testMessageLinkOpensItsPage(): void
@@ -191,7 +183,7 @@ class MessageSearchTest extends TestCase
     {
         $this->me->sendMessage(null, '<p>Системное уведомление</p>');
 
-        $this->search(['query' => 'уведомл', 'login' => '0'])->assertSee('<mark>уведомл</mark>ение', false);
+        $this->search(['query' => 'уведомл', 'login' => '0'])->assertSee('Системное уведомление');
         $this->get(route('messages.talk', ['login' => '0']))->assertOk();
     }
 

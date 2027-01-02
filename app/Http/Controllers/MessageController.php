@@ -120,7 +120,7 @@ class MessageController extends Controller
     public function search(Request $request, DialogueService $dialogueService, #[CurrentUser] User $me): View
     {
         $query = SearchService::query($request);
-        $words = DialogueService::words($query);
+        $words = SearchService::words($query);
 
         $login = $request->input('login');
         $login = is_string($login) && $login !== '' ? $login : null;

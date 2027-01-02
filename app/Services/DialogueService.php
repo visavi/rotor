@@ -12,8 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 
 /**
  * Поиск по личным сообщениям и файлы диалога
@@ -23,28 +21,7 @@ use Illuminate\Support\Str;
  */
 class DialogueService
 {
-    public const int MIN_LENGTH = 2;
-
     public const int FILES_PER_PAGE = 30;
-
-    private const int EXCERPT_LENGTH = 250;
-
-    /**
-     * Слова запроса, пустой массив — искать нечего
-     *
-     * @return array<int, string>
-     */
-    public static function words(string $query): array
-    {
-        // Битая кодировка в адресе: искать нечего, а preg_* на ней падает
-        if (! mb_check_encoding($query, 'UTF-8')) {
-            return [];
-        }
-
-        $query = Str::squish(mb_substr($query, 0, SearchService::MAX_LENGTH));
-
-        return mb_strlen($query) < self::MIN_LENGTH ? [] : array_values(array_unique(explode(' ', $query)));
-    }
 
     /**
      * Сообщения, в которых есть все слова, новые первыми
@@ -159,34 +136,6 @@ class DialogueService
             ->orderByDesc('relate_id')
             ->ordered()
             ->paginate(self::FILES_PER_PAGE);
-    }
-
-    /**
-     * Кусок сообщения вокруг найденного, слова запроса подсвечены
-     *
-     * @param array<int, string> $words
-     */
-    public static function excerpt(string $html, array $words): HtmlString
-    {
-        // Пробел вместо тега: иначе слова соседних абзацев слипаются
-        $text = Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', $html)), ENT_QUOTES | ENT_HTML5));
-
-        $pattern = '/(' . implode('|', array_map(static fn (string $word) => preg_quote($word, '/'), $words)) . ')/iu';
-        $before = (string) (preg_split($pattern, $text, 2) ?: [''])[0];
-        $start = $before === $text ? 0 : max(0, mb_strlen($before) - 80);
-
-        $excerpt = ($start ? '…' : '')
-            . mb_substr($text, $start, self::EXCERPT_LENGTH)
-            . (mb_strlen($text) > $start + self::EXCERPT_LENGTH ? '…' : '');
-
-        $parts = preg_split($pattern, $excerpt, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$excerpt];
-
-        // Нечётные части — найденные слова
-        foreach ($parts as $index => $part) {
-            $parts[$index] = $index % 2 ? '<mark>' . e($part) . '</mark>' : e($part);
-        }
-
-        return new HtmlString(implode('', $parts));
     }
 
     /**

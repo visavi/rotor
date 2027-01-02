@@ -54,7 +54,7 @@
 
     @if ($posts->isNotEmpty())
         {{-- Обёртка укорачивает превью найденного: шаблоны результатов приходят и из модулей --}}
-        <div class="search-results">
+        <div class="search-results" data-highlight="{{ \App\Services\SearchService::terms($query) }}">
             @foreach($posts as $post)
                 @php
                     $post = $post->relate;
@@ -69,49 +69,3 @@
         {{ $posts->links() }}
     @endif
 @stop
-
-@push('scripts')
-    <script type="module">
-        const query = new URLSearchParams(window.location.search).get('query');
-
-        if (query) {
-            // Спецсимволы ищутся как есть, иначе запрос со скобкой ломал выражение
-            const words = [...new Set(query.split(/\s+/).filter(word => word.length >= 3))]
-                .map(word => word.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'));
-
-            if (words.length > 0) {
-                const regex = new RegExp('(' + words.join('|') + ')', 'gi');
-
-                document.querySelectorAll('.section').forEach(function (el) {
-                    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-                    const nodes = [];
-
-                    while (walker.nextNode()) {
-                        nodes.push(walker.currentNode);
-                    }
-
-                    // Меняются только текстовые узлы: пересборка innerHTML превращала
-                    // содержимое атрибутов в разметку
-                    nodes.forEach(function (node) {
-                        const parts = node.data.split(regex);
-
-                        if (parts.length === 1 || node.parentElement.closest('script, style, textarea')) {
-                            return;
-                        }
-
-                        node.replaceWith(...parts.map(function (part, index) {
-                            if (index % 2 === 0) {
-                                return part;
-                            }
-
-                            const mark = document.createElement('mark');
-                            mark.textContent = part;
-
-                            return mark;
-                        }));
-                    });
-                });
-            }
-        }
-    </script>
-@endpush

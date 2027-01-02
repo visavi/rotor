@@ -385,6 +385,43 @@ document.addEventListener('click', function (e) {
     }
 })
 
+/* Подсветка найденного: data-highlight на блоке — слова через пробел.
+ * Меняются только текстовые узлы: пересборка innerHTML превращала бы
+ * содержимое атрибутов в разметку */
+document.querySelectorAll('[data-highlight]').forEach(function (block) {
+    const words = block.dataset.highlight.split(' ').filter(Boolean)
+        // База не различает е и ё: «еще» находит «ещё»
+        .map(word => word.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&').replace(/[её]/gi, '[её]'))
+
+    if (! words.length) return
+
+    const regex = new RegExp('(' + words.join('|') + ')', 'gi')
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+    const nodes = []
+
+    while (walker.nextNode()) {
+        nodes.push(walker.currentNode)
+    }
+
+    nodes.forEach(function (node) {
+        const parts = node.data.split(regex)
+
+        if (parts.length === 1 || node.parentElement.closest('script, style, textarea')) {
+            return
+        }
+
+        // Нечётные части — найденные слова
+        node.replaceWith(...parts.map(function (part, index) {
+            if (index % 2 === 0) return part
+
+            const mark = document.createElement('mark')
+            mark.textContent = part
+
+            return mark
+        }))
+    })
+})
+
 /* Раскрытие скрытого блока по ссылке: data-reveal — что показать,
  * data-reveal-hide — что убрать (обычно саму ссылку с обёрткой) */
 document.addEventListener('click', function (e) {

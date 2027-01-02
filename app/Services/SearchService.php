@@ -9,15 +9,22 @@ use App\Models\Search;
 use App\Support\Registry;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /**
- * Полнотекстовый поиск по сайту, общий для страницы поиска и API
+ * Полнотекстовый поиск по сайту, общий для страницы поиска и API,
+ * и разбор запроса для поиска через like
  */
 class SearchService
 {
     public const MIN_LENGTH = 3;
 
     public const MAX_LENGTH = 64;
+
+    /**
+     * Минимум для поиска через like: в диалоге, в теме форума
+     */
+    public const LIKE_MIN_LENGTH = 2;
 
     public const SORTS = ['relevance', 'date', 'date_asc'];
 
@@ -48,6 +55,23 @@ class SearchService
         );
 
         return implode(' ', $words);
+    }
+
+    /**
+     * Слова запроса для поиска через like, пустой массив — искать нечего
+     *
+     * @return array<int, string>
+     */
+    public static function words(string $query): array
+    {
+        // Битая кодировка в адресе: искать нечего, а preg_* на ней падает
+        if (! mb_check_encoding($query, 'UTF-8')) {
+            return [];
+        }
+
+        $query = Str::squish(mb_substr($query, 0, self::MAX_LENGTH));
+
+        return mb_strlen($query) < self::LIKE_MIN_LENGTH ? [] : array_values(array_unique(explode(' ', $query)));
     }
 
     /**
