@@ -27,7 +27,7 @@ class PictureController extends Controller
      */
     public function store(PhotoRequest $request, UserService $userService, #[CurrentUser] User $user): RedirectResponse
     {
-        $userService->savePhoto($user, $request->file('photo'));
+        $userService->savePhoto($user, $request->file('photo'), $request->array('crop'));
 
         return redirect('profile')
             ->with('success', __('users.photo_success_uploaded'));

@@ -3066,7 +3066,7 @@
                     "Аккаунт"
                 ],
                 "summary": "Загрузка фото и аватара",
-                "description": "Аватар нарезается из фото автоматически, старые файлы удаляются",
+                "description": "Аватар до 128×128 вырезается по области crop, без неё — из середины фото. Старые файлы удаляются",
                 "operationId": "uploadPhoto",
                 "requestBody": {
                     "required": true,
@@ -3082,6 +3082,22 @@
                                         "type": "string",
                                         "format": "binary",
                                         "description": "Изображение не меньше 100×100"
+                                    },
+                                    "crop[x]": {
+                                        "type": "integer",
+                                        "description": "Отступ слева, пиксели"
+                                    },
+                                    "crop[y]": {
+                                        "type": "integer",
+                                        "description": "Отступ сверху, пиксели"
+                                    },
+                                    "crop[size]": {
+                                        "type": "integer",
+                                        "description": "Сторона квадрата, пиксели"
+                                    },
+                                    "crop[rotate]": {
+                                        "type": "integer",
+                                        "description": "Поворот фото по часовой стрелке до обрезки: 0, 90, 180 или 270"
                                     }
                                 }
                             }

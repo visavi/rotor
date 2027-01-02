@@ -31,6 +31,8 @@ return [
     'comment_money'     => 'Total moneys awarded',
 
     'images_reduction_size'  => 'Reducing photos when uploading',
+    'avatar_animated'        => 'Animated avatars',
+    'avatar_animated_hint'   => 'An avatar made from a gif keeps its animation. If it is heavier than :size, some frames are skipped',
     'images_copyright'       => 'Copyright overlay',
     'images_copyright_hint'  => 'The watermark is taken from the file:',
     'archive_file_path'      => 'The path to the file to add to the archive',

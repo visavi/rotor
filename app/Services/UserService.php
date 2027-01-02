@@ -13,8 +13,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Intervention\Gif\Builder as GifBuilder;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
 
 /**
  * Регистрация и доступы аккаунта
@@ -24,6 +26,15 @@ use Intervention\Image\ImageManager;
  */
 class UserService
 {
+    /** Сторона аватара, меньшее фото не растягивается: на странице до 64px, запас под плотные экраны */
+    private const int AVATAR_SIZE = 128;
+
+    /** Вес анимированного аватара: в тяжёлом пропускается часть кадров, на странице их бывают десятки */
+    public const int AVATAR_ANIMATED_MAX = 500 * 1024;
+
+    /** На маленькой картинке разница с 256 не видна, а gif почти вдвое легче */
+    private const int AVATAR_ANIMATED_COLORS = 64;
+
     /** Поле почты при регистрации не показывается */
     public const string EMAIL_HIDDEN = 'hidden';
 
@@ -191,26 +202,27 @@ class UserService
     }
 
     /**
-     * Загрузка фото профиля: старое фото удаляется, аватар — квадратная миниатюра нового
+     * Загрузка фото профиля: старое фото удаляется
+     *
+     * @param array{x?: int|string|null, y?: int|string|null, size?: int|string|null, rotate?: int|string|null} $crop область аватара
      */
-    public function savePhoto(User $user, UploadedFile $photo): void
+    public function savePhoto(User $user, UploadedFile $photo, array $crop = []): void
     {
-        $this->deletePhotoFiles($user);
+        [$extension, $data] = $this->makeAvatar($photo, $crop);
 
-        $image = $this->imageManager->decode($photo);
-        $image->coverDown(64, 64);
-        $image->encodeUsingFormat(Format::PNG);
-
-        // Каталог не хранится в репозитории, а $image->save() сам его не создаёт
-        $avatar = $user->uploadAvatarPath . '/' . uniqueName('png');
+        // Каталог не хранится в репозитории, сам он не создаётся
+        $avatarPath = $user->uploadAvatarPath . '/' . uniqueName($extension);
         File::ensureDirectoryExists(public_path($user->uploadAvatarPath));
-        $image->save(public_path($avatar));
+        File::put(public_path($avatarPath), $data);
 
         $file = $user->uploadFile($photo, false);
 
+        // Старые файлы — в последнюю очередь: на битой картинке пользователь остался бы без фото
+        $this->deletePhotoFiles($user);
+
         $user->update([
             'picture' => $file['path'],
-            'avatar'  => $avatar,
+            'avatar'  => $avatarPath,
         ]);
     }
 
@@ -306,6 +318,70 @@ class UserService
         }
 
         return rtrim((string) config('app.url'), '/') . route($route, ['token' => $token], false);
+    }
+
+    /**
+     * Вырезает аватар из фото: без области — середину
+     *
+     * @param array<string, int|string|null> $crop
+     *
+     * @return array{string, string} расширение и содержимое файла
+     */
+    private function makeAvatar(UploadedFile $photo, array $crop): array
+    {
+        $manager = setting('avatar_animated')
+            ? $this->imageManager
+            : new ImageManager(config('image.driver'), decodeAnimation: false);
+
+        $image = $manager->decode($photo);
+
+        if ($rotate = (int) ($crop['rotate'] ?? 0)) {
+            $image->rotate($rotate);
+        }
+
+        if ($size = (int) ($crop['size'] ?? 0)) {
+            // Область могла выйти за край: пустое место залилось бы фоном
+            $size = min($size, $image->width(), $image->height());
+            $x = min((int) ($crop['x'] ?? 0), $image->width() - $size);
+            $y = min((int) ($crop['y'] ?? 0), $image->height() - $size);
+            $image->crop($size, $size, $x, $y);
+        }
+
+        $image->coverDown(self::AVATAR_SIZE, self::AVATAR_SIZE);
+
+        return $image->isAnimated()
+            ? ['gif', $this->encodeAnimatedAvatar($image)]
+            : ['png', (string) $image->encodeUsingFormat(Format::PNG)];
+    }
+
+    /**
+     * Если кадры вместе тяжелее лимита, остаётся каждый второй, третий и так далее.
+     * Он показывается и за пропущенные, поэтому скорость анимации прежняя
+     */
+    private function encodeAnimatedAvatar(ImageInterface $image): string
+    {
+        $frames = [];
+        $size = 0;
+
+        foreach ($image as $frame) {
+            $data = (string) $frame->toImage($image->driver())
+                // Без прозрачного фона прозрачные места стали бы белыми
+                ->reduceColors(self::AVATAR_ANIMATED_COLORS, 'ffffff00')
+                ->encodeUsingFormat(Format::GIF);
+
+            // Задержку до 0,01 с браузеры показывают как 0,1: сложенные как есть, такие кадры ускорились бы
+            $frames[] = ['data' => $data, 'delay' => $frame->delay() < 0.02 ? 0.1 : $frame->delay()];
+            $size += strlen($data);
+        }
+
+        $step = max(1, (int) ceil($size / self::AVATAR_ANIMATED_MAX));
+        $gif = GifBuilder::canvas($image->width(), $image->height());
+
+        foreach (array_chunk($frames, $step) as $group) {
+            $gif->addFrame($group[0]['data'], array_sum(array_column($group, 'delay')));
+        }
+
+        return $gif->setLoops($image->loops())->encode();
     }
 
     /**

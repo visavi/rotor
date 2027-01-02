@@ -161,7 +161,7 @@ class AccountApiController extends Controller
      */
     public function photo(PhotoRequest $request, UserService $userService, #[CurrentUser] User $user): JsonResponse
     {
-        $userService->savePhoto($user, $request->file('photo'));
+        $userService->savePhoto($user, $request->file('photo'), $request->array('crop'));
 
         return response()->json([
             'message' => __('users.photo_success_uploaded'),

@@ -145,7 +145,7 @@ class ThumbnailTest extends TestCase
         $this->putImage('stickers/anim.gif', 1500, 1000);
         FileSystem::put(public_path('uploads/forums/broken.jpg'), 'not an image');
 
-        // Анимация не переживает пересохранение, svg и так лёгкий
+        // Уменьшенный gif тяжелее исходного, svg и так лёгкий
         $this->assertSame('/uploads/stickers/anim.gif', $this->url('/uploads/stickers/anim.gif', 700));
         $this->assertSame('/uploads/files/a.svg', $this->url('/uploads/files/a.svg', 700));
         $this->assertSame('/assets/img/a.jpg', $this->url('/assets/img/a.jpg', 700));
@@ -156,6 +156,18 @@ class ThumbnailTest extends TestCase
 
         $this->assertDirectoryDoesNotExist(public_path('uploads/thumbnails/700/stickers'));
         $this->assertFileDoesNotExist(public_path('uploads/thumbnails/700/forums/broken.webp'));
+    }
+
+    public function testGifSquareIsFirstFrame(): void
+    {
+        $this->putImage('forums/anim.gif', 400, 300);
+
+        $this->assertSame('/uploads/thumbnails/150/forums/anim.webp', $this->url('/uploads/forums/anim.gif', 150));
+        $this->assertSame([150, 150, 'image/webp'], $this->imageSize('uploads/thumbnails/150/forums/anim.webp'));
+        $this->assertFileExists(public_path('uploads/forums/anim.gif'));
+
+        ThumbnailService::delete('/uploads/forums/anim.gif');
+        $this->assertFileDoesNotExist(public_path('uploads/thumbnails/150/forums/anim.webp'));
     }
 
     public function testFailureKeepsOriginalAndLeavesNoTempFiles(): void

@@ -332,6 +332,11 @@ document.addEventListener('DOMContentLoaded', function () {
         import('./prettify.js').then(() => window.prettyPrint())
     }
 
+    const photoForm = document.querySelector('[data-photo-form]')
+    if (photoForm) {
+        import('./avatar-crop.js').then(({ initAvatarCrop }) => initAvatarCrop(photoForm))
+    }
+
     if (document.querySelector('.input-tag, .input-user')) {
         import('bootstrap5-tags').then(({ default: Tags }) => initTags(Tags))
     }

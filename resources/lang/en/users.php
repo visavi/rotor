@@ -66,7 +66,12 @@ return [
     'enter'           => 'Sign in',
     'forgot_password' => 'Forgot your password?',
 
-    'avatar_generation' => 'Avatar is automatically generated from your photo',
+    'photo_choose'      => 'Choose photo',
+    'avatar_generation' => 'After choosing a photo you can mark the area for the avatar',
+    'avatar_crop'       => 'Choose the area for the avatar, the photo itself is saved in full',
+    'avatar_rotate'     => 'Rotate',
+    'avatar_zoom_out'   => 'Zoom out',
+    'avatar_zoom_in'    => 'Zoom in',
 
     'user_not_active'     => 'Attention, the account requires confirmation of registration!',
     'user_banned'         => 'Attention, this user is blocked!',

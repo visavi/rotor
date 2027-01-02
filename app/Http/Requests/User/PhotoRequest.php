@@ -29,6 +29,12 @@ class PhotoRequest extends FormRequest
                 new ImageDimensionsRule(100),
                 new ImagePixelsRule(),
             ],
+            // Область аватара на фото после поворота, без неё берётся середина
+            'crop'        => ['nullable', 'array'],
+            'crop.x'      => ['nullable', 'integer', 'min:0'],
+            'crop.y'      => ['nullable', 'integer', 'min:0'],
+            'crop.size'   => ['nullable', 'integer', 'min:1'],
+            'crop.rotate' => ['nullable', 'integer', 'in:0,90,180,270'],
         ];
     }
 

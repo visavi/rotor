@@ -17,6 +17,7 @@ class SettingSeeder extends Seeder
             ['name' => 'addbansend', 'value' => 1],
             ['name' => 'adult_content', 'value' => 'disabled'],
             ['name' => 'archive_file_path', 'value' => ''],
+            ['name' => 'avatar_animated', 'value' => 0],
             ['name' => 'avtorlist', 'value' => 10],
             ['name' => 'banlist', 'value' => 10],
             ['name' => 'blacklist', 'value' => 10],

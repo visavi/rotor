@@ -31,6 +31,8 @@ return [
     'comment_money'     => 'Сумма начисляемых денег',
 
     'images_reduction_size'  => 'Уменьшение фото при загрузке',
+    'avatar_animated'        => 'Анимированные аватары',
+    'avatar_animated_hint'   => 'Аватар из gif сохраняет анимацию. Если он тяжелее :size, часть кадров пропускается',
     'images_copyright'       => 'Наложение копирайта',
     'images_copyright_hint'  => 'Водяной знак берётся из файла:',
     'archive_file_path'      => 'Путь к файлу добавляемого в архив',

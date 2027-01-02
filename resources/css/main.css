@@ -1472,6 +1472,32 @@ a.app-tile:hover {
     flex-wrap: wrap;
 }
 
+/* Выбор области аватара: рамка круглая, как сам аватар на сайте */
+.avatar-crop {
+    max-width: 500px;
+}
+
+.avatar-crop-stage {
+    height: min(400px, 60vh);
+}
+
+.avatar-crop-stage img {
+    display: block;
+    max-width: 100%;
+}
+
+.avatar-crop .cropper-view-box,
+.avatar-crop .cropper-face {
+    border-radius: 50%;
+}
+
+.avatar-crop-preview {
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
 .profile-avatar img {
     width: 7rem;
     height: 7rem;

@@ -40,6 +40,13 @@
     </div>
 
     <div class="form-check form-switch mb-3">
+        <input type="hidden" value="0" name="sets[avatar_animated]">
+        <input type="checkbox" role="switch" class="form-check-input" value="1" name="sets[avatar_animated]" id="avatar_animated"{{ old('sets.avatar_animated', $settings['avatar_animated'] ?? 0) ? ' checked' : '' }}>
+        <label class="form-check-label" for="avatar_animated">{{ __('settings.avatar_animated') }}</label>
+        <div class="form-text">{{ __('settings.avatar_animated_hint', ['size' => formatSize(\App\Services\UserService::AVATAR_ANIMATED_MAX)]) }}</div>
+    </div>
+
+    <div class="form-check form-switch mb-3">
         <input type="hidden" value="0" name="sets[copyfoto]">
         <input type="checkbox" role="switch" class="form-check-input" value="1" name="sets[copyfoto]" id="copyfoto"{{ old('sets.copyfoto', $settings['copyfoto']) ? ' checked' : '' }}>
         <label class="form-check-label" for="copyfoto">{{ __('settings.images_copyright') }}</label>

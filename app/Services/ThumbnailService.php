@@ -36,8 +36,8 @@ final class ThumbnailService
     /** Каталог превью внутри public */
     public const string DIRECTORY = 'uploads/thumbnails';
 
-    /** Gif не уменьшаем: анимация не переживает пересохранение. Svg и так лёгкий */
-    private const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+    /** Svg и так лёгкий */
+    private const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
     private const int QUALITY = 80;
 
@@ -53,6 +53,12 @@ final class ThumbnailService
         $relative = self::relativePath($path);
 
         if ($relative === null || ! in_array($size, self::SIZES, true)) {
+            return $path;
+        }
+
+        // Уменьшенный gif тяжелее исходного, поэтому показываем оригинал,
+        // а для миниатюры хватает первого кадра
+        if ($size !== self::SQUARE && self::isGif($relative)) {
             return $path;
         }
 
@@ -164,13 +170,15 @@ final class ThumbnailService
                 : $info[0] <= $size;
 
             $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
-            $manager = app(ImageManager::class);
+            $manager = self::isGif($relative)
+                ? new ImageManager(config('image.driver'), decodeAnimation: false)
+                : app(ImageManager::class);
             $toWebp = $extension !== 'webp' && $manager->driver->supports(Format::WEBP);
 
             // Маленькую картинку, которую не во что переводить, копируем без decode
             $image = $fits && ! $toWebp ? null : $manager->decode($source);
 
-            // Анимация не переживает пересохранение
+            // Анимированный webp не пересохраняем
             if ($image?->isAnimated()) {
                 $image = null;
             }
@@ -219,6 +227,11 @@ final class ThumbnailService
                 FileSystem::delete($temp);
             }
         }
+    }
+
+    private static function isGif(string $relative): bool
+    {
+        return strtolower(pathinfo($relative, PATHINFO_EXTENSION)) === 'gif';
     }
 
     /**
